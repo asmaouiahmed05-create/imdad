@@ -1193,7 +1193,7 @@ export default async function ExecutiveDashboard({
               لوحة الإدارة التنفيذية
             </p>
             <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-[2rem]">
-              مرحبًا بك في ImdadDZ
+              مرحبًا بك في PROgestic
             </h2>
             <p className="mt-2.5 max-w-xl text-sm leading-6 text-slate-400">
               نظرة واضحة على مؤشرات العمليات عبر وحدات سلسلة التوريد.

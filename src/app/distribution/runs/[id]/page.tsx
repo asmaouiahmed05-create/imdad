@@ -3,6 +3,7 @@ import { DeliveryRunDetail } from "@/components/distribution/DeliveryRunDetail";
 import { getAuthenticatedPrincipal } from "@/lib/authz";
 import { hasPermission } from "@/lib/authorization";
 import { prisma } from "@/lib/db";
+import { deliveryDayRange } from "@/lib/delivery-state";
 
 export default async function DeliveryRunDetailPage({
   params,
@@ -35,12 +36,39 @@ export default async function DeliveryRunDetailPage({
   ]);
   if (!run) notFound();
 
+  const canManage =
+    !!principal && hasPermission(principal.role, "distribution.manage");
+  const runDay = deliveryDayRange(run.scheduledAt);
+  const eligibleShipments =
+    canManage && run.status === "PLANNED"
+      ? await prisma.deliveryShipment.findMany({
+          where: {
+            status: "READY_FOR_DISPATCH",
+            runId: null,
+            region: { equals: run.region, mode: "insensitive" },
+            expectedDeliveryAt: {
+              gte: runDay.start,
+              lt: runDay.end,
+            },
+          },
+          select: {
+            id: true,
+            reference: true,
+            customerName: true,
+            address: true,
+            expectedDeliveryAt: true,
+            order: { select: { orderNumber: true } },
+          },
+          orderBy: [{ expectedDeliveryAt: "asc" }, { createdAt: "asc" }],
+          take: 200,
+        })
+      : [];
+
   return (
     <DeliveryRunDetail
       run={run}
-      canManage={
-        !!principal && hasPermission(principal.role, "distribution.manage")
-      }
+      eligibleShipments={eligibleShipments}
+      canManage={canManage}
     />
   );
 }

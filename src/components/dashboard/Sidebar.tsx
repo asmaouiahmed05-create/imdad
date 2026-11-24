@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Boxes,
   Activity,
   Building2,
   Factory,
@@ -16,6 +15,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { BrandIdentity } from "@/components/BrandIdentity";
 
 const navGroups: {
   label: string;
@@ -70,16 +70,8 @@ export function Sidebar() {
 
   return (
     <aside className="border-b border-white/[0.07] bg-slate-900/95 px-4 py-4 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:overflow-y-auto md:border-b-0 md:border-e md:px-4 md:py-5">
-      <div className="flex items-center gap-3 px-1">
-        <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-lg shadow-sky-950/40">
-          <Boxes aria-hidden="true" className="size-5" />
-        </div>
-        <div>
-          <p className="text-base font-bold tracking-tight text-white">ImdadDZ</p>
-          <p className="mt-0.5 text-[10px] font-medium tracking-[0.16em] text-slate-500">
-            WAREHOUSE SUITE
-          </p>
-        </div>
+      <div className="px-1">
+        <BrandIdentity />
       </div>
 
       <nav

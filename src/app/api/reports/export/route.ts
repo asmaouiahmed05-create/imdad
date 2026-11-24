@@ -159,7 +159,7 @@ export async function GET(request: Request) {
 
   const isMovementReport = filters.report === "movements";
   const columns = isMovementReport ? movementColumns : productColumns;
-  const fileName = `imdad-${filters.report}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const fileName = `progestic-${filters.report}-${new Date().toISOString().slice(0, 10)}.xlsx`;
   const output = new PassThrough({ highWaterMark: 64 * 1024 });
   const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({
     stream: output,

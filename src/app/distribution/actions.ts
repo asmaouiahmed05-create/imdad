@@ -157,6 +157,44 @@ export async function assignDeliveryShipmentToRun(
   }
 }
 
+export async function assignDeliveryShipmentsToRun(
+  shipmentIds: string[],
+  runId: string,
+): Promise<ActionResult> {
+  const principal = await requirePermission("distribution.manage");
+  if (
+    typeof runId !== "string" ||
+    !runId.trim() ||
+    !Array.isArray(shipmentIds) ||
+    shipmentIds.length === 0 ||
+    shipmentIds.length > 200 ||
+    shipmentIds.some((shipmentId) => typeof shipmentId !== "string" || !shipmentId.trim())
+  ) {
+    return { ok: false, error: "حدد المسار وشحنة واحدة على الأقل." };
+  }
+  const uniqueShipmentIds = [...new Set(shipmentIds.map((shipmentId) => shipmentId.trim()))];
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      for (const shipmentId of uniqueShipmentIds) {
+        await assignShipmentToRunInTransaction(
+          tx,
+          shipmentId,
+          runId,
+          principal.id,
+        );
+      }
+    });
+    revalidateDistribution(undefined, runId);
+    for (const shipmentId of uniqueShipmentIds) {
+      revalidatePath(`/distribution/deliveries/${shipmentId}`);
+    }
+    return { ok: true, id: runId };
+  } catch (error) {
+    return actionError(error, "تعذّر إسناد الشحنات المحددة إلى المسار.");
+  }
+}
+
 export async function createDeliveryRun(
   formData: FormData,
 ): Promise<ActionResult> {

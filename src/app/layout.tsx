@@ -16,8 +16,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ImdadDZ | لوحة الإدارة التنفيذية",
-  description: "لوحة الإدارة التنفيذية لمتابعة عمليات سلسلة التوريد في ImdadDZ.",
+  applicationName: "PROgestic",
+  title: "PROgestic | لوحة الإدارة التنفيذية",
+  description: "منصة PROgestic لإدارة الأعمال ومتابعة عمليات سلسلة الإمداد.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

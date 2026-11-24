@@ -100,6 +100,7 @@ test("production Better Auth config disables public signup", async () => {
   const options = createAuthOptions(
     memoryAdapter(createMemoryDatabase()),
   );
+  assert.equal(options.appName, "PROgestic");
   assert.equal(options.emailAndPassword?.disableSignUp, true);
   assert.equal(options.session?.expiresIn, 12 * 60 * 60);
   assert.equal(options.session?.disableSessionRefresh, true);

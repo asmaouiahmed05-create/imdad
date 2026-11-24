@@ -332,8 +332,13 @@ export async function dispatchDeliveryRunInTransaction(
   if (!run.driver.isActive || !run.vehicle.isActive) {
     throw new DeliveryOperationError("السائق أو المركبة غير نشطين.");
   }
-  if (run.shipments.length === 0) {
-    throw new DeliveryOperationError("أضف شحنة واحدة على الأقل قبل الإرسال.");
+  const readyShipments = run.shipments.filter(
+    (shipment) => shipment.status === "READY_FOR_DISPATCH",
+  );
+  if (readyShipments.length === 0) {
+    throw new DeliveryOperationError(
+      "لا توجد شحنات جاهزة مسندة إلى هذا المسار. أضف شحنة جاهزة تطابق المنطقة والتاريخ، أو أكّد جاهزية الشحنة من صفحة الشحنة. تُنشأ الشحنات من طلبات مكتملة فقط.",
+    );
   }
   if (run.shipments.length > run.vehicle.maxStops) {
     throw new DeliveryOperationError("تجاوز المسار سعة التوقفات للمركبة.");

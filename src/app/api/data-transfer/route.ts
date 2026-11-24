@@ -686,14 +686,14 @@ async function makeDocx(title: string, cols: Column[], rows: ExportRow[], filter
   const pageSize = cols.length > 5
     ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>'
     : '<w:pgSz w:w="11906" w:h="16838"/>';
-  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${wordParagraph("IMDAD DZ", true, 28)}${wordParagraph(title, true, 32)}${wordParagraph(`تاريخ الإنشاء: ${new Intl.DateTimeFormat("ar-DZ", { dateStyle: "full", timeZone: "Africa/Algiers" }).format(created)}`)}${filterSummary ? wordParagraph(`عوامل التصفية: ${filterSummary}`) : ""}${wordTable(cols, rows)}<w:sectPr><w:footerReference w:type="default" r:id="rId1"/>${pageSize}<w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="850" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${wordParagraph("PROgestic", true, 28)}${wordParagraph(title, true, 32)}${wordParagraph(`تاريخ الإنشاء: ${new Intl.DateTimeFormat("ar-DZ", { dateStyle: "full", timeZone: "Africa/Algiers" }).format(created)}`)}${filterSummary ? wordParagraph(`عوامل التصفية: ${filterSummary}`) : ""}${wordTable(cols, rows)}<w:sectPr><w:footerReference w:type="default" r:id="rId1"/>${pageSize}<w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="850" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   zip.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`);
   zip.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`);
   zip.file("word/document.xml", document);
   zip.file("word/_rels/document.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>`);
-  zip.file("word/footer1.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>ImdadDZ · </w:t></w:r><w:fldSimple w:instr="PAGE"><w:r><w:rPr><w:rtl/></w:rPr><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>`);
+  zip.file("word/footer1.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>PROgestic · </w:t></w:r><w:fldSimple w:instr="PAGE"><w:r><w:rPr><w:rtl/></w:rPr><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>`);
   zip.file("word/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:lang w:val="ar-DZ"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`);
-  zip.file("docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xml(title)}</dc:title><dc:creator>ImdadDZ</dc:creator><dc:description>ImdadDZ report generated ${created.toISOString()}</dc:description></cp:coreProperties>`);
+  zip.file("docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xml(title)}</dc:title><dc:creator>PROgestic</dc:creator><dc:description>PROgestic report generated ${created.toISOString()}</dc:description></cp:coreProperties>`);
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }
 
@@ -707,7 +707,7 @@ function templateResponse(dataset: ImportDataset) {
   sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: config.columns.length } };
   const instructions = workbook.addWorksheet("تعليمات", { views: [{ rightToLeft: true }] });
   instructions.addRows([
-    ["قالب استيراد ImdadDZ / ImdadDZ import template", config.title],
+    ["قالب استيراد PROgestic / PROgestic import template", config.title],
     ["النمط / Mode", "إضافة سجلات جديدة فقط / Create new records only. لا يتم تحديث السجلات الموجودة / Existing records are never updated."],
     ["ملاحظة / Note", dataset === "products" ? "يجب أن تكون الكمية الابتدائية 0 / Initial quantity must be 0. لا تُنشأ حركات المخزون بالاستيراد / Imports do not create stock movements." : "املأ الصفوف بعد عناوين الأعمدة / Enter data below the headers. لا تحذف السجلات أو تعدلها / No updates or deletions."],
     ["التصنيف / Classification", dataset === "products" ? "UNCLASSIFIED أو MATERIAL أو FINISHED_GOOD أو BOTH." : "لا ينطبق / Not applicable."],
@@ -894,7 +894,7 @@ export async function GET(request: Request) {
     return new Response(buffer, {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="imdad-${importDataset}-template.xlsx"`,
+        "Content-Disposition": `attachment; filename="progestic-${importDataset}-template.xlsx"`,
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
       },
@@ -915,10 +915,10 @@ export async function GET(request: Request) {
     const rows = await loadRows(dataset, params, principal.role);
     const cols = columns[dataset];
     const format = requestedFormat === "docx" ? "docx" : "xlsx";
-    const stem = `imdad-${safeFileName(dataset)}-${new Date().toISOString().slice(0, 10)}`;
+    const stem = `progestic-${safeFileName(dataset)}-${new Date().toISOString().slice(0, 10)}`;
     if (format === "docx") {
       const doc = await makeDocx(DATASETS[dataset].title, cols, rows, filterSummary(params));
-      return new Response(doc, {
+      return new Response(new Uint8Array(doc).buffer, {
         headers: {
           "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
           "Content-Disposition": `attachment; filename="${stem}.docx"`,
@@ -928,7 +928,7 @@ export async function GET(request: Request) {
       });
     }
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = "ImdadDZ";
+    workbook.creator = "PROgestic";
     workbook.created = new Date();
     const maxRowsPerSheet = 1_048_572;
     const sheetCount = Math.max(1, Math.ceil(rows.length / maxRowsPerSheet));
@@ -970,7 +970,7 @@ export async function GET(request: Request) {
       }
     }
     const buffer = await workbook.xlsx.writeBuffer();
-    return new Response(buffer, {
+    return new Response(new Uint8Array(buffer).buffer, {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "Content-Disposition": `attachment; filename="${stem}.xlsx"`,
@@ -1024,8 +1024,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "إعداد مفتاح المصادقة مطلوب لإتمام الاستيراد الآمن." }, { status: 503 });
   }
   try {
-    const fileBytes = Buffer.from(await file.arrayBuffer());
-    const digest = createHash("sha256").update(fileBytes).digest("hex");
+    const fileBytes = await file.arrayBuffer();
+    const digest = createHash("sha256").update(new Uint8Array(fileBytes)).digest("hex");
     const previewToken = formData.get("previewToken");
     if (
       mode === "confirm" &&

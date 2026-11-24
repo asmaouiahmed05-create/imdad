@@ -12,7 +12,7 @@ export function Topbar() {
   const isDashboard = pathname === "/";
   const isInventory = pathname === "/inventory" || pathname.startsWith("/inventory/");
   const pageTitle = isDashboard
-    ? "ImdadDZ"
+    ? "PROgestic"
     : isInventory
       ? "إدارة المخزون"
       : "إدارة سلسلة التوريد";

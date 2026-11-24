@@ -1,8 +1,8 @@
-# ImdadDZ
+# PROgestic
 
-ImdadDZ is an inventory and purchasing application built with Next.js, Better
-Auth, Prisma, and PostgreSQL. It provides inventory, suppliers, purchase
-orders, reporting, and role-based account management.
+PROgestic is a business management and supply chain platform built with
+Next.js, Better Auth, Prisma, and PostgreSQL. It provides inventory, suppliers,
+purchase orders, reporting, and role-based account management.
 
 ## Local development
 

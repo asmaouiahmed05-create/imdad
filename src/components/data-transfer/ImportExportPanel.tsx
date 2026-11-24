@@ -94,10 +94,7 @@ export function ImportExportPanel({
   const [notice, setNotice] = useState("");
 
   useLayoutEffect(() => {
-    if (!menuOpen) {
-      setMenuPosition(null);
-      return;
-    }
+    if (!menuOpen) return;
 
     const positionMenu = () => {
       const trigger = triggerRef.current;
@@ -209,12 +206,12 @@ export function ImportExportPanel({
 
   function exportFile(format: "xlsx" | "docx") {
     const params = new URLSearchParams({ dataset, format, ...filters });
-    void downloadFile(`/api/data-transfer?${params.toString()}`, `imdad-${dataset}.${format}`);
+    void downloadFile(`/api/data-transfer?${params.toString()}`, `progestic-${dataset}.${format}`);
   }
 
   function downloadTemplate() {
     if (!importDataset) return;
-    void downloadFile(`/api/data-transfer?template=${importDataset}`, `imdad-${importDataset}-template.xlsx`);
+    void downloadFile(`/api/data-transfer?template=${importDataset}`, `progestic-${importDataset}-template.xlsx`);
   }
 
   async function submitImport(mode: "preview" | "confirm") {

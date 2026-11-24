@@ -4,7 +4,7 @@ import { adminAccessControl, adminPluginRoles } from "./admin-access.ts";
 
 export function createAuthOptions(database: BetterAuthOptions["database"]) {
   return {
-    appName: "ImdadDZ",
+    appName: "PROgestic",
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL: process.env.BETTER_AUTH_URL,
     database,
