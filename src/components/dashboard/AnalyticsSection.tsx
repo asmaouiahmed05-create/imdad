@@ -59,11 +59,12 @@ const periodOptions = [
 
 const tooltipStyle = {
   direction: "rtl" as const,
-  backgroundColor: "#0f172a",
-  border: "1px solid rgba(148,163,184,0.18)",
+  backgroundColor: "#ffffff",
+  border: "1px solid #dfe7f0",
   borderRadius: "12px",
-  color: "#e2e8f0",
+  color: "#24364d",
   fontSize: "11px",
+  boxShadow: "0 8px 24px rgba(22,42,70,0.12)",
 };
 
 export function AnalyticsSection({
@@ -83,16 +84,16 @@ export function AnalyticsSection({
     >
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-[10px] font-semibold tracking-[0.18em] text-sky-300">
+          <p className="mb-2 text-[10px] font-semibold tracking-[0.18em] text-sky-700">
             PERFORMANCE INSIGHTS
           </p>
           <h2
             id="analytics-title"
-            className="text-base font-semibold text-white sm:text-lg"
+            className="text-base font-semibold text-slate-900 sm:text-lg"
           >
             التحليلات والأداء
           </h2>
-          <p className="mt-1.5 text-xs leading-5 text-slate-400 sm:text-sm">
+          <p className="mt-1.5 text-xs leading-5 text-slate-600 sm:text-sm">
             اتجاهات النشاط التشغيلي وتوزيع الحالات المسجلة.
           </p>
           {inventorySummary && (
@@ -103,7 +104,7 @@ export function AnalyticsSection({
         </div>
         <nav
           aria-label="الفترة الزمنية للتحليلات"
-          className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-white/[0.07] bg-slate-900/80 p-1"
+          className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
         >
           {periodOptions.map((option) => (
             <Link
@@ -112,8 +113,8 @@ export function AnalyticsSection({
               aria-current={period === option.value ? "page" : undefined}
               className={`shrink-0 rounded-lg px-3 py-2 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50 ${
                 period === option.value
-                  ? "bg-sky-400/10 font-medium text-sky-200"
-                  : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200"
+                  ? "bg-sky-50 font-medium text-sky-800"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
               }`}
             >
               {option.label}
@@ -143,7 +144,7 @@ export function AnalyticsSection({
       )}
 
       {modules.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.07] bg-slate-900/60 px-6 py-10 text-center text-sm text-slate-500">
+        <div className="rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-600">
           لا تتوفر صلاحية لعرض تحليلات الوحدات.
         </div>
       ) : (
@@ -151,11 +152,11 @@ export function AnalyticsSection({
           {modules.map((module) => (
             <article
               key={module.key}
-              className="min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-slate-900/65 p-4 shadow-md shadow-black/10 sm:p-5"
+              className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-[var(--shadow-card)] sm:p-5"
             >
               <header className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-white">
+                  <h3 className="text-sm font-semibold text-slate-900">
                     {module.title}
                   </h3>
                   <p className="mt-1 text-xs text-slate-500">
@@ -165,7 +166,7 @@ export function AnalyticsSection({
                 <Link
                   href={module.href}
                   aria-label={`فتح وحدة ${module.title}`}
-                  className="grid size-9 shrink-0 place-items-center rounded-lg border border-white/[0.07] bg-slate-950/50 text-slate-400 transition hover:border-sky-300/20 hover:text-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50"
+                  className="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-sky-300 hover:text-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <ChartNoAxesCombined aria-hidden="true" className="size-4" />
                 </Link>
@@ -177,7 +178,7 @@ export function AnalyticsSection({
                 aria-label={module.trendLabel}
               >
                 {module.data.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.08] text-xs text-slate-500">
+                  <div className="flex h-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 text-xs text-slate-500">
                     <Boxes aria-hidden="true" className="size-5 text-slate-600" />
                     لا توجد بيانات لهذه الفترة
                   </div>
@@ -209,7 +210,7 @@ export function AnalyticsSection({
                         <Tooltip
                           contentStyle={tooltipStyle}
                           formatter={(value) => numberFormatter.format(Number(value))}
-                          labelStyle={{ color: "#94a3b8", marginBottom: 4 }}
+                          labelStyle={{ color: "#52647b", marginBottom: 4 }}
                         />
                         <Legend
                           wrapperStyle={{ fontSize: 10, paddingTop: 8 }}
@@ -253,7 +254,7 @@ export function AnalyticsSection({
                         <Tooltip
                           contentStyle={tooltipStyle}
                           formatter={(value) => numberFormatter.format(Number(value))}
-                          labelStyle={{ color: "#94a3b8", marginBottom: 4 }}
+                          labelStyle={{ color: "#52647b", marginBottom: 4 }}
                         />
                         <Legend
                           wrapperStyle={{ fontSize: 10, paddingTop: 8 }}
@@ -275,7 +276,7 @@ export function AnalyticsSection({
               </div>
 
               {module.statuses.length > 0 && (
-                <div className="mt-4 border-t border-white/[0.06] pt-3">
+                <div className="mt-4 border-t border-slate-100 pt-3">
                   <p className="mb-2 text-[10px] font-medium text-slate-500">
                     توزيع الحالات ضمن الفترة
                   </p>
@@ -313,7 +314,7 @@ export function AnalyticsSection({
                       {module.statuses.map((status) => (
                         <span
                           key={status.label}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.06] bg-slate-950/40 px-2.5 py-1.5 text-[10px] text-slate-400"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[10px] text-slate-600"
                         >
                           <span
                             aria-hidden="true"
@@ -321,7 +322,7 @@ export function AnalyticsSection({
                             style={{ backgroundColor: status.color }}
                           />
                           {status.label}
-                          <span className="font-semibold tabular-nums text-slate-200">
+                          <span className="font-semibold tabular-nums text-slate-800">
                             {numberFormatter.format(status.value)}
                           </span>
                         </span>
@@ -348,14 +349,14 @@ function InventorySnapshot({
   tone: "emerald" | "amber" | "rose";
 }) {
   const toneClasses = {
-    emerald: "bg-emerald-400/10 text-emerald-300",
-    amber: "bg-amber-400/10 text-amber-300",
-    rose: "bg-rose-400/10 text-rose-300",
+    emerald: "bg-emerald-50 text-emerald-800",
+    amber: "bg-amber-50 text-amber-800",
+    rose: "bg-rose-50 text-rose-800",
   }[tone];
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-slate-900/60 px-4 py-3">
-      <span className="text-xs text-slate-400">{label}</span>
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+      <span className="text-xs text-slate-600">{label}</span>
       <span
         className={`rounded-lg px-2.5 py-1 text-sm font-semibold tabular-nums ${toneClasses}`}
       >

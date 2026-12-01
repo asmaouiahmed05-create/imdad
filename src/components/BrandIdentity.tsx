@@ -7,10 +7,10 @@ export function BrandIdentity() {
         <Boxes aria-hidden="true" className="size-5" />
       </div>
       <div className="min-w-0">
-        <p className="whitespace-nowrap text-[18px] font-semibold leading-tight tracking-[-0.04em] text-white">
+        <p className="whitespace-nowrap text-[18px] font-semibold leading-tight tracking-[-0.04em] text-[var(--progestic-navy)]">
           <span dir="ltr">PROgestic</span>
         </p>
-        <p className="mt-1 whitespace-nowrap text-[10px] font-medium tracking-wide text-slate-400">
+        <p className="mt-1 whitespace-nowrap text-[10px] font-medium tracking-wide text-slate-500">
           إدارة الأعمال وسلاسل الإمداد
         </p>
       </div>

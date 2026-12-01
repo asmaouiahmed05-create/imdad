@@ -4,6 +4,11 @@ import { useState, type FormEvent } from "react";
 import { createAuthClient } from "better-auth/react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import {
+  getLoginExceptionErrorMessage,
+  getLoginResponseErrorMessage,
+  isLoginNetworkError,
+} from "@/components/auth/login-error";
 
 const authClient = createAuthClient();
 
@@ -23,13 +28,19 @@ export function LoginForm() {
         password: String(form.get("password") ?? ""),
       });
       if (result.error) {
-        setError("تعذّر تسجيل الدخول. تحقق من بيانات الحساب.");
+        setError(getLoginResponseErrorMessage(result.error));
         return;
       }
       router.replace("/");
       router.refresh();
-    } catch {
-      setError("تعذّر الاتصال بخدمة تسجيل الدخول. حاول مرة أخرى.");
+    } catch (error) {
+      if (!isLoginNetworkError(error)) {
+        console.error(
+          "Unexpected login error type:",
+          error instanceof Error ? error.name : typeof error,
+        );
+      }
+      setError(getLoginExceptionErrorMessage(error));
     } finally {
       setPending(false);
     }

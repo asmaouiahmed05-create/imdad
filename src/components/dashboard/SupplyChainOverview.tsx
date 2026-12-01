@@ -70,18 +70,18 @@ const stages = [
 ] as const;
 
 const accentClasses: Record<SupplyChainStage["accent"], string> = {
-  sky: "border-sky-400/20 bg-sky-400/[0.07] text-sky-300",
-  violet: "border-violet-400/20 bg-violet-400/[0.07] text-violet-300",
-  amber: "border-amber-400/20 bg-amber-400/[0.07] text-amber-300",
-  blue: "border-blue-400/20 bg-blue-400/[0.07] text-blue-300",
-  indigo: "border-indigo-400/20 bg-indigo-400/[0.07] text-indigo-300",
-  emerald: "border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-300",
+  sky: "border-sky-200 bg-sky-50 text-sky-700",
+  violet: "border-violet-200 bg-violet-50 text-violet-700",
+  amber: "border-amber-200 bg-amber-50 text-amber-700",
+  blue: "border-blue-200 bg-blue-50 text-blue-700",
+  indigo: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  emerald: "border-emerald-200 bg-emerald-50 text-emerald-700",
 };
 
 const metricToneClasses: Record<MetricTone, string> = {
-  neutral: "text-slate-100",
-  attention: "text-amber-300",
-  positive: "text-emerald-300",
+  neutral: "text-slate-800",
+  attention: "text-amber-700",
+  positive: "text-emerald-700",
 };
 
 export function SupplyChainOverview({
@@ -97,20 +97,20 @@ export function SupplyChainOverview({
   return (
     <section
       aria-labelledby="supply-chain-overview-title"
-      className="overflow-hidden rounded-2xl border border-white/[0.07] bg-slate-900/65 p-4 shadow-lg shadow-black/10 sm:p-5"
+      className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-[var(--shadow-card)] sm:p-5"
     >
       <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-[10px] font-semibold tracking-[0.18em] text-sky-300">
+          <p className="mb-2 text-[10px] font-semibold tracking-[0.18em] text-sky-700">
             END-TO-END OPERATIONS
           </p>
           <h2
             id="supply-chain-overview-title"
-            className="text-base font-semibold text-white sm:text-lg"
+            className="text-base font-semibold text-slate-900 sm:text-lg"
           >
             نظرة عامة على سلسلة التوريد
           </h2>
-          <p className="mt-1.5 text-xs leading-5 text-slate-400 sm:text-sm">
+          <p className="mt-1.5 text-xs leading-5 text-slate-600 sm:text-sm">
             تدفّق العمليات ومؤشرات موجزة من كل مرحلة.
           </p>
         </div>
@@ -132,16 +132,16 @@ export function SupplyChainOverview({
                 >
                   <Icon aria-hidden="true" className="size-[18px]" />
                 </span>
-                <span className="rounded-full border border-white/[0.07] bg-slate-950/70 px-2 py-1 text-[10px] font-medium tabular-nums text-slate-500">
+                <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-medium tabular-nums text-slate-500">
                   {String(index + 1).padStart(2, "0")}
                 </span>
               </div>
-              <h3 className="mt-5 text-sm font-semibold text-white">{title}</h3>
+              <h3 className="mt-5 text-sm font-semibold text-slate-900">{title}</h3>
               <div className="mt-4 space-y-3">
                 {metrics.map((metric) => (
                   <div
                     key={metric.label}
-                    className="flex items-baseline justify-between gap-2 border-t border-white/[0.05] pt-2.5"
+                    className="flex items-baseline justify-between gap-2 border-t border-slate-100 pt-2.5"
                   >
                     <span className="text-[11px] leading-4 text-slate-500">
                       {metric.label}
@@ -154,16 +154,16 @@ export function SupplyChainOverview({
                   </div>
                 ))}
                 {metrics.length === 0 && (
-                  <p className="border-t border-white/[0.05] pt-2.5 text-[11px] text-slate-500">
+                  <p className="border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
                     لا تتوفر صلاحية العرض
                   </p>
                 )}
               </div>
-              <span className="pointer-events-none absolute -bottom-12 -end-10 size-28 rounded-full bg-white/[0.015] blur-2xl transition group-hover:bg-white/[0.04]" />
+              <span className="pointer-events-none absolute -bottom-12 -end-10 size-28 rounded-full bg-sky-100/40 blur-2xl transition group-hover:bg-sky-100/70" />
             </>
           );
           const cardClassName =
-            "group relative block min-h-44 w-[min(76vw,14rem)] shrink-0 snap-start overflow-hidden rounded-2xl border border-white/[0.07] bg-slate-950/40 p-3.5 transition duration-200 hover:border-white/[0.16] hover:bg-slate-950/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50 lg:w-auto lg:p-3";
+            "group relative block min-h-44 w-[min(76vw,14rem)] shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 transition duration-200 hover:border-sky-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:w-auto lg:p-3";
 
           return (
             <li key={title} className="relative">
@@ -183,7 +183,7 @@ export function SupplyChainOverview({
               {index < stages.length - 1 && (
                 <span
                   aria-hidden="true"
-                  className="absolute -left-[1.35rem] top-8 z-10 grid size-6 place-items-center rounded-full border border-white/[0.08] bg-slate-900 text-slate-500 lg:-left-3.5"
+                  className="absolute -left-[1.35rem] top-8 z-10 grid size-6 place-items-center rounded-full border border-slate-200 bg-white text-slate-400 lg:-left-3.5"
                 >
                   <ArrowLeft className="size-3.5" />
                 </span>

@@ -1,3 +1,5 @@
+import { Skeleton } from "@/components/ui/skeleton";
+
 export default function Loading() {
   return (
     <main
@@ -8,17 +10,17 @@ export default function Loading() {
       <p role="status" className="sr-only">
         جارٍ تحميل بيانات المخزون
       </p>
-      <div className="h-16 max-w-md rounded-xl bg-slate-800/70" />
+      <Skeleton className="h-16 max-w-md" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {Array.from({ length: 5 }, (_, index) => (
-          <div key={index} className="h-32 rounded-2xl bg-slate-900/80" />
+          <Skeleton key={index} className="h-32 rounded-2xl" />
         ))}
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
-        <div className="h-72 rounded-2xl bg-slate-900/80" />
-        <div className="h-72 rounded-2xl bg-slate-900/80" />
+        <Skeleton className="h-72 rounded-2xl" />
+        <Skeleton className="h-72 rounded-2xl" />
       </div>
-      <div className="h-[28rem] rounded-2xl bg-slate-900/80" />
+      <Skeleton className="h-[28rem] rounded-2xl" />
     </main>
   );
 }

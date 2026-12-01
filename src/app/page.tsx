@@ -1185,24 +1185,24 @@ export default async function ExecutiveDashboard({
 
   return (
     <main className="mx-auto w-full max-w-[1600px] space-y-7 p-4 sm:p-6 lg:p-8">
-      <section className="relative isolate overflow-hidden rounded-2xl border border-sky-300/[0.12] bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950/60 px-5 py-6 shadow-xl shadow-black/15 sm:px-7 sm:py-8">
-        <div className="pointer-events-none absolute -end-16 -top-28 -z-10 size-72 rounded-full bg-sky-400/[0.07] blur-3xl" />
+      <section className="relative isolate overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-white to-sky-50 px-5 py-6 shadow-[var(--shadow-card)] sm:px-7 sm:py-8">
+        <div className="pointer-events-none absolute -end-16 -top-28 -z-10 size-72 rounded-full bg-sky-200/50 blur-3xl" />
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-2xl">
-            <p className="mb-2.5 text-[11px] font-semibold tracking-[0.16em] text-sky-300">
+            <p className="mb-2.5 text-[11px] font-semibold tracking-[0.16em] text-sky-700">
               لوحة الإدارة التنفيذية
             </p>
-            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-[2rem]">
+            <h2 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-[2rem]">
               مرحبًا بك في PROgestic
             </h2>
-            <p className="mt-2.5 max-w-xl text-sm leading-6 text-slate-400">
+            <p className="mt-2.5 max-w-xl text-sm leading-6 text-slate-600">
               نظرة واضحة على مؤشرات العمليات عبر وحدات سلسلة التوريد.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {canReadReports && <ImportExportPanel dataset="executive" />}
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/[0.05] px-3 py-1.5 text-[11px] font-medium text-emerald-300">
-              <span className="size-1.5 rounded-full bg-emerald-400" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-800">
+              <span className="size-1.5 rounded-full bg-emerald-500" />
               مؤشرات مباشرة من قاعدة البيانات
             </div>
           </div>
@@ -1225,12 +1225,12 @@ export default async function ExecutiveDashboard({
         {sections.map(({ title, description, icon: Icon, metrics }) => (
           <section key={title} aria-label={`مؤشرات ${title}`} className="space-y-3.5">
             <div className="flex items-center gap-3">
-              <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-slate-900/80 text-sky-300">
+              <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-sky-700 shadow-sm">
                 <Icon aria-hidden="true" className="size-[17px]" />
               </div>
               <div>
-                <h3 className="text-[15px] font-semibold text-white">{title}</h3>
-                <p className="mt-0.5 text-xs text-slate-500 sm:text-[13px]">
+                <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
+                <p className="mt-0.5 text-xs text-slate-600 sm:text-[13px]">
                   {description}
                 </p>
               </div>

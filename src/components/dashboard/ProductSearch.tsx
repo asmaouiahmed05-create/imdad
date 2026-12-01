@@ -77,7 +77,7 @@ export function ProductSearch() {
           }
           placeholder="ابحث باسم الصنف أو SKU..."
           maxLength={100}
-          className="h-10 rounded-xl border-white/[0.08] bg-slate-900/80 ps-10 pe-10 text-sm text-slate-100 placeholder:text-slate-500 focus-visible:border-sky-400/40 focus-visible:ring-sky-400/15"
+          className="h-10 rounded-xl border-slate-200 bg-white ps-10 pe-10 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:border-primary/50 focus-visible:ring-primary/15"
         />
         {value && (
           <Button
@@ -86,7 +86,7 @@ export function ProductSearch() {
             size="icon"
             aria-label="مسح البحث"
             onClick={() => setDraft({ value: "", baseQuery: currentQuery })}
-            className="absolute end-1 top-1/2 size-8 -translate-y-1/2 text-slate-400 hover:text-white"
+            className="absolute end-1 top-1/2 size-8 -translate-y-1/2 text-slate-500 hover:text-slate-900"
           >
             <X aria-hidden="true" className="size-4" />
           </Button>
@@ -96,7 +96,7 @@ export function ProductSearch() {
         type="submit"
         variant="outline"
         disabled={isPending}
-        className="h-10 border-white/[0.08] bg-slate-900/80 px-3 text-slate-200 hover:bg-slate-800 hover:text-white"
+        className="h-10 border-slate-200 bg-white px-3 text-slate-700 hover:bg-slate-50 hover:text-slate-950"
       >
         بحث
       </Button>

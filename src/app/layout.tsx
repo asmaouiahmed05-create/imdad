@@ -26,12 +26,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="ar"
       dir="rtl"
-      className={`${geistSans.variable} ${geistMono.variable} dark min-h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} min-h-full antialiased`}
     >
-      <body className="min-h-screen bg-slate-950 font-sans text-slate-100">
+      <body className="min-h-screen bg-background font-sans text-foreground">
         <div className="min-h-screen md:flex">
           <Sidebar />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 bg-background">
             <Topbar />
             {children}
           </div>

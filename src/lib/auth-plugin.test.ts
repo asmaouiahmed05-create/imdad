@@ -120,6 +120,29 @@ test("production Better Auth config disables public signup", async () => {
   assert.notEqual(response.status, 200);
 });
 
+test("email/password sign-in rejects invalid credentials without exposing account existence", async () => {
+  const auth = createTestAuth(true);
+  const signup = await post(auth, "/sign-up/email", {
+    name: "Login test",
+    email: "login-test@example.test",
+    password: TEST_PASSWORD,
+  });
+  assert.equal(signup.status, 200);
+
+  const invalidPassword = await post(auth, "/sign-in/email", {
+    email: "login-test@example.test",
+    password: "incorrect-password",
+  });
+  const invalidEmail = await post(auth, "/sign-in/email", {
+    email: "missing@example.test",
+    password: TEST_PASSWORD,
+  });
+
+  assert.equal(invalidPassword.status, 401);
+  assert.equal(invalidEmail.status, 401);
+  assert.deepEqual(await invalidPassword.json(), await invalidEmail.json());
+});
+
 test("admin plugin enforces provisioning, bans, and no impersonation for every role", async () => {
   const database = createMemoryDatabase();
   const auth = createTestAuth(true, "administrator", database);

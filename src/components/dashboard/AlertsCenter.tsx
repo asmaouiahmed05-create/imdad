@@ -13,6 +13,7 @@ import {
   Truck,
   type LucideIcon,
 } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export type OperationalAlert = {
   title: string;
@@ -28,21 +29,21 @@ const severityConfig = {
     label: "حرج",
     icon: AlertTriangle,
     className:
-      "border-rose-400/20 bg-rose-400/[0.07] text-rose-300 ring-rose-400/10",
+      "border-rose-200 bg-rose-50 text-rose-800 ring-rose-100",
     dot: "bg-rose-400",
   },
   warning: {
     label: "تنبيه",
     icon: Clock3,
     className:
-      "border-amber-400/20 bg-amber-400/[0.07] text-amber-300 ring-amber-400/10",
+      "border-amber-200 bg-amber-50 text-amber-800 ring-amber-100",
     dot: "bg-amber-400",
   },
   information: {
     label: "معلومات",
     icon: CircleHelp,
     className:
-      "border-sky-400/20 bg-sky-400/[0.07] text-sky-300 ring-sky-400/10",
+      "border-sky-200 bg-sky-50 text-sky-800 ring-sky-100",
     dot: "bg-sky-400",
   },
 } as const;
@@ -73,26 +74,27 @@ export function AlertsCenter({ alerts }: { alerts: OperationalAlert[] }) {
 
   return (
     <section
+      id="alerts-center"
       aria-labelledby="alerts-center-title"
-      className="overflow-hidden rounded-2xl border border-white/[0.07] bg-slate-900/65 shadow-lg shadow-black/10"
+      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-card)]"
     >
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.06] px-4 py-4 sm:px-5">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 px-4 py-4 sm:px-5">
         <div>
-          <p className="mb-2 text-[10px] font-semibold tracking-[0.18em] text-amber-300">
+          <p className="mb-2 text-[10px] font-semibold tracking-[0.18em] text-amber-700">
             OPERATIONAL PRIORITIES
           </p>
           <h2
             id="alerts-center-title"
-            className="text-base font-semibold text-white sm:text-lg"
+            className="text-base font-semibold text-slate-900 sm:text-lg"
           >
             التنبيهات والإجراءات المطلوبة
           </h2>
-          <p className="mt-1.5 text-xs leading-5 text-slate-400 sm:text-sm">
+          <p className="mt-1.5 text-xs leading-5 text-slate-600 sm:text-sm">
             نقاط تشغيلية تتطلب المتابعة، مرتبة حسب مستوى الأهمية.
           </p>
         </div>
         {activeAlerts.length > 0 && (
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.07] bg-slate-950/60 px-3 py-1.5 text-xs text-slate-300">
+          <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700">
             <span className="size-1.5 rounded-full bg-amber-400" />
             {countFormatter.format(activeAlerts.length)} تنبيهات نشطة
           </span>
@@ -100,18 +102,12 @@ export function AlertsCenter({ alerts }: { alerts: OperationalAlert[] }) {
       </header>
 
       {activeAlerts.length === 0 ? (
-        <div className="flex min-h-44 flex-col items-center justify-center px-6 py-10 text-center">
-          <span className="grid size-11 place-items-center rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.06] text-emerald-300">
-            <CheckCircle2 aria-hidden="true" className="size-5" />
-          </span>
-          <h3 className="mt-4 text-sm font-medium text-slate-200">
-            لا توجد إجراءات تشغيلية معلّقة
-          </h3>
-          <p className="mt-1.5 max-w-md text-xs leading-5 text-slate-500">
-            لا توجد حاليًا حالات مخزون أو طلبات أو شحنات تتطلب المتابعة ضمن
-            الوحدات المتاحة لك.
-          </p>
-        </div>
+        <EmptyState
+          icon={CheckCircle2}
+          title="لا توجد إجراءات تشغيلية معلّقة"
+          description="لا توجد حاليًا حالات مخزون أو طلبات أو شحنات تتطلب المتابعة ضمن الوحدات المتاحة لك."
+          iconClassName="border-emerald-200 bg-emerald-50 text-emerald-700"
+        />
       ) : (
         <ul className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
           {activeAlerts.map((alert) => {
@@ -123,7 +119,7 @@ export function AlertsCenter({ alerts }: { alerts: OperationalAlert[] }) {
               <li key={`${alert.category}-${alert.title}`}>
                 <Link
                   href={alert.href}
-                  className="group relative flex h-full min-h-40 flex-col rounded-2xl border border-white/[0.07] bg-slate-950/40 p-4 transition duration-200 hover:border-white/[0.15] hover:bg-slate-950/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50"
+                  className="group relative flex h-full min-h-40 flex-col rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition duration-200 hover:border-slate-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <span
@@ -147,22 +143,22 @@ export function AlertsCenter({ alerts }: { alerts: OperationalAlert[] }) {
                     <CategoryIcon aria-hidden="true" className="size-3.5" />
                     <span>{alert.category}</span>
                   </div>
-                  <h3 className="mt-2 text-sm font-semibold leading-5 text-slate-100">
+                  <h3 className="mt-2 text-sm font-semibold leading-5 text-slate-900">
                     {alert.title}
                   </h3>
-                  <p className="mt-1.5 text-xs leading-5 text-slate-400">
+                  <p className="mt-1.5 text-xs leading-5 text-slate-600">
                     {alert.description}
                   </p>
 
-                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/[0.05] pt-4">
+                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
                     <span className="text-xs text-slate-500">سجلات متأثرة</span>
-                    <span className="text-lg font-semibold tabular-nums text-white">
+                    <span className="text-lg font-semibold tabular-nums text-slate-900">
                       {countFormatter.format(alert.count)}
                     </span>
                   </div>
                   <ArrowUpLeft
                     aria-hidden="true"
-                    className="absolute bottom-4 start-4 size-4 text-slate-600 transition group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-300"
+                    className="absolute bottom-4 start-4 size-4 text-slate-400 transition group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-700"
                   />
                 </Link>
               </li>

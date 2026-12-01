@@ -27,23 +27,23 @@ const categoryConfig: Record<
 > = {
   المشتريات: {
     icon: ShoppingCart,
-    className: "border-violet-400/15 bg-violet-400/[0.07] text-violet-300",
+    className: "border-violet-200 bg-violet-50 text-violet-700",
   },
   المخزون: {
     icon: Boxes,
-    className: "border-amber-400/15 bg-amber-400/[0.07] text-amber-300",
+    className: "border-amber-200 bg-amber-50 text-amber-700",
   },
   الإنتاج: {
     icon: Factory,
-    className: "border-blue-400/15 bg-blue-400/[0.07] text-blue-300",
+    className: "border-blue-200 bg-blue-50 text-blue-700",
   },
   المبيعات: {
     icon: ShoppingBag,
-    className: "border-indigo-400/15 bg-indigo-400/[0.07] text-indigo-300",
+    className: "border-indigo-200 bg-indigo-50 text-indigo-700",
   },
   التوزيع: {
     icon: Truck,
-    className: "border-emerald-400/15 bg-emerald-400/[0.07] text-emerald-300",
+    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
   },
 };
 
@@ -63,20 +63,20 @@ export function RecentActivityTimeline({
   return (
     <section
       aria-labelledby="recent-activity-title"
-      className="overflow-hidden rounded-2xl border border-white/[0.07] bg-slate-900/65 shadow-lg shadow-black/10"
+      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-card)]"
     >
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.06] px-4 py-4 sm:px-5">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 px-4 py-4 sm:px-5">
         <div>
-          <p className="mb-2 text-[10px] font-semibold tracking-[0.18em] text-sky-300">
+          <p className="mb-2 text-[10px] font-semibold tracking-[0.18em] text-sky-700">
             OPERATIONAL UPDATES
           </p>
           <h2
             id="recent-activity-title"
-            className="text-base font-semibold text-white sm:text-lg"
+            className="text-base font-semibold text-slate-900 sm:text-lg"
           >
             النشاط الأخير
           </h2>
-          <p className="mt-1.5 text-xs leading-5 text-slate-400 sm:text-sm">
+          <p className="mt-1.5 text-xs leading-5 text-slate-600 sm:text-sm">
             أحدث التغييرات المسجلة عبر وحدات سلسلة التوريد.
           </p>
         </div>
@@ -88,10 +88,10 @@ export function RecentActivityTimeline({
 
       {activities.length === 0 ? (
         <div className="flex min-h-44 flex-col items-center justify-center px-6 py-10 text-center">
-          <span className="grid size-11 place-items-center rounded-2xl border border-sky-400/15 bg-sky-400/[0.06] text-sky-300">
+          <span className="grid size-11 place-items-center rounded-2xl border border-sky-200 bg-sky-50 text-sky-700">
             <ClipboardList aria-hidden="true" className="size-5" />
           </span>
-          <h3 className="mt-4 text-sm font-medium text-slate-200">
+          <h3 className="mt-4 text-sm font-medium text-slate-800">
             لا يوجد نشاط حديث
           </h3>
           <p className="mt-1.5 max-w-md text-xs leading-5 text-slate-500">
@@ -99,7 +99,7 @@ export function RecentActivityTimeline({
           </p>
         </div>
       ) : (
-        <ol className="divide-y divide-white/[0.05]">
+        <ol className="divide-y divide-slate-100">
           {activities.map((activity) => {
             const { icon: Icon, className } =
               categoryConfig[activity.category];
@@ -108,7 +108,7 @@ export function RecentActivityTimeline({
               <li key={activity.id}>
                 <Link
                   href={activity.href}
-                  className="group flex gap-3 px-4 py-3.5 transition hover:bg-white/[0.025] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/50 sm:gap-4 sm:px-5"
+                  className="group flex gap-3 px-4 py-3.5 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 sm:gap-4 sm:px-5"
                 >
                   <span
                     className={`relative z-10 grid size-10 shrink-0 place-items-center rounded-xl border ${className}`}
@@ -118,10 +118,10 @@ export function RecentActivityTimeline({
 
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-sm font-medium text-slate-100">
+                      <span className="text-sm font-medium text-slate-800">
                         {activity.title}
                       </span>
-                      <span className="rounded-full border border-white/[0.06] bg-slate-950/60 px-2 py-0.5 text-[10px] text-slate-500">
+                      <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600">
                         {activity.category}
                       </span>
                     </span>
@@ -142,7 +142,7 @@ export function RecentActivityTimeline({
 
                   <ArrowUpLeft
                     aria-hidden="true"
-                    className="mt-1 size-4 shrink-0 text-slate-600 transition group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-300"
+                    className="mt-1 size-4 shrink-0 text-slate-400 transition group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-700"
                   />
                 </Link>
               </li>
@@ -151,13 +151,13 @@ export function RecentActivityTimeline({
         </ol>
       )}
       {moduleLinks.length > 0 && (
-        <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/[0.06] px-5 py-4 sm:px-6">
+        <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 px-5 py-4 sm:px-6">
           <span className="text-[11px] text-slate-500">عرض سجلات الوحدات:</span>
           {moduleLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="inline-flex items-center gap-1 text-xs text-sky-300 transition hover:text-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50"
+              className="inline-flex items-center gap-1 text-xs text-sky-700 transition hover:text-sky-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               {link.label}
               <ArrowLeft aria-hidden="true" className="size-3" />

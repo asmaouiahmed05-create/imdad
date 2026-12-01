@@ -33,10 +33,12 @@ export function PurchaseOrderTransitions({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
 
   function runSubmit() {
     setError("");
+    setMessage("");
     const formData = new FormData();
     formData.set("id", id);
     startTransition(async () => {
@@ -45,12 +47,14 @@ export function PurchaseOrderTransitions({
         setError(result.error ?? "تعذّر إرسال أمر الشراء.");
         return;
       }
+      setMessage("تم إرسال أمر الشراء بنجاح.");
       router.refresh();
     });
   }
 
   function confirmCancellation() {
     setError("");
+    setMessage("");
     const formData = new FormData();
     formData.set("id", id);
     startTransition(async () => {
@@ -60,6 +64,7 @@ export function PurchaseOrderTransitions({
         return;
       }
       setCancelDialogOpen(false);
+      setMessage("تم إلغاء أمر الشراء.");
       router.refresh();
     });
   }
@@ -101,7 +106,7 @@ export function PurchaseOrderTransitions({
               </DialogDescription>
             </DialogHeader>
             {error && (
-              <p role="alert" className="text-sm text-rose-300">
+              <p role="alert" className="text-sm text-destructive">
                 {error}
               </p>
             )}
@@ -126,8 +131,16 @@ export function PurchaseOrderTransitions({
         </Dialog>
       )}
       {error && !cancelDialogOpen && (
-        <p role="alert" className="w-full text-sm text-rose-300">
+        <p role="alert" className="w-full text-sm text-destructive">
           {error}
+        </p>
+      )}
+      {message && (
+        <p
+          role="status"
+          className="w-full text-sm font-medium text-emerald-700"
+        >
+          {message}
         </p>
       )}
     </div>

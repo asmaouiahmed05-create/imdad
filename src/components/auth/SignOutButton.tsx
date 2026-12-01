@@ -3,6 +3,7 @@
 import { createAuthClient } from "better-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 const authClient = createAuthClient();
@@ -33,15 +34,15 @@ export function SignOutButton() {
       <Button
         type="button"
         variant="outline"
-        className="h-10 border-white/[0.08] bg-slate-900/80 px-3 text-slate-200 hover:bg-slate-800 hover:text-white"
+        className="h-10 border-slate-200 bg-white px-3 text-slate-700 hover:bg-slate-50 hover:text-slate-950"
         onClick={signOut}
       >
         تسجيل الخروج
       </Button>
       {error ? (
-        <span role="alert" className="text-xs text-rose-300">
+        <Alert variant="destructive" className="px-3 py-1 text-xs">
           تعذّر تسجيل الخروج. حاول مرة أخرى.
-        </span>
+        </Alert>
       ) : null}
     </>
   );
