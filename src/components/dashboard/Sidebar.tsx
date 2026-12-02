@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   Building2,
+  ClipboardList,
   Factory,
   FileSpreadsheet,
   LayoutDashboard,
@@ -45,6 +46,7 @@ const navGroups: {
     items: [
       { label: "الموردون", icon: Building2, href: "/suppliers" },
       { label: "المشتريات", icon: ShoppingCart, href: "/purchase-orders" },
+      { label: "طلبات عروض الأسعار", icon: ClipboardList, href: "/supplier-rfqs" },
       { label: "المخزون والمستودعات", icon: Warehouse, href: "/inventory" },
       { label: "الإنتاج والعمليات", icon: Factory, href: "/production" },
       { label: "المبيعات وطلبات العملاء", icon: ShoppingBag, href: "/sales" },

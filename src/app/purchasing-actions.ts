@@ -6,6 +6,14 @@ import {
   parsePositiveQuantity,
 } from "@/lib/purchase-order-state";
 import {
+  canTransitionRfqStatus,
+  isRequestForQuotationStatus,
+  parseRfqCurrencyCode,
+  parseRfqDeliveryDate,
+  parseRfqUnitPrice,
+  type RequestForQuotationStatus,
+} from "@/lib/supplier-rfq-state";
+import {
   PurchasingError,
   recordPurchaseOrderReceipt,
 } from "@/lib/purchase-order-receiving";
@@ -16,6 +24,7 @@ type ActionResult = { ok: boolean; error?: string; id?: string };
 type OrderLineInput = { productId: string; quantity: number };
 type TransactionClient = Prisma.TransactionClient;
 const MAX_ORDER_LINES = 100;
+const MAX_RFQ_SUPPLIERS = 50;
 
 function field(formData: FormData, name: string) {
   return String(formData.get(name) ?? "").trim();
@@ -108,7 +117,14 @@ function revalidatePurchasing(orderId?: string) {
   revalidatePath("/control-tower");
   revalidatePath("/production");
   revalidatePath("/purchase-orders");
+  revalidatePath("/supplier-rfqs");
   if (orderId) revalidatePath(`/purchase-orders/${orderId}`);
+}
+
+function revalidateRfq(id?: string) {
+  revalidatePath("/supplier-rfqs");
+  revalidatePath("/suppliers");
+  if (id) revalidatePath(`/supplier-rfqs/${id}`);
 }
 
 function actionError(error: unknown, fallback: string): ActionResult {
@@ -242,6 +258,30 @@ function orderYear(date: Date) {
   return year;
 }
 
+async function createPurchaseOrderRecord(
+  tx: TransactionClient,
+  supplierId: string,
+  lines: OrderLineInput[],
+  requestForQuotationId?: string,
+) {
+  await activeSupplier(tx, supplierId);
+  const snapshots = await productSnapshots(tx, lines);
+  const [sequence] = await tx.$queryRaw<Array<{ value: string }>>`
+    SELECT nextval('"PurchaseOrder_orderNumber_seq"')::text AS value
+  `;
+  if (!sequence) throw new Error("Purchase order sequence returned no value");
+  const orderNumber = `PO-${orderYear(new Date())}-${sequence.value.padStart(7, "0")}`;
+  return tx.purchaseOrder.create({
+    data: {
+      orderNumber,
+      supplierId,
+      ...(requestForQuotationId ? { requestForQuotationId } : {}),
+      lines: { create: snapshots },
+    },
+    select: { id: true },
+  });
+}
+
 export async function createPurchaseOrder(
   formData: FormData,
 ): Promise<ActionResult> {
@@ -252,23 +292,9 @@ export async function createPurchaseOrder(
 
   try {
     const lines = orderLines(formData);
-    const created = await prisma.$transaction(async (tx) => {
-      await activeSupplier(tx, supplierId);
-      const snapshots = await productSnapshots(tx, lines);
-      const [sequence] = await tx.$queryRaw<Array<{ value: string }>>`
-        SELECT nextval('"PurchaseOrder_orderNumber_seq"')::text AS value
-      `;
-      if (!sequence) throw new Error("Purchase order sequence returned no value");
-      const orderNumber = `PO-${orderYear(new Date())}-${sequence.value.padStart(7, "0")}`;
-      return tx.purchaseOrder.create({
-        data: {
-          orderNumber,
-          supplierId,
-          lines: { create: snapshots },
-        },
-        select: { id: true },
-      });
-    });
+    const created = await prisma.$transaction((tx) =>
+      createPurchaseOrderRecord(tx, supplierId, lines),
+    );
     revalidatePurchasing(created.id);
     return { ok: true, id: created.id };
   } catch (error) {
@@ -276,6 +302,337 @@ export async function createPurchaseOrder(
       return { ok: false, error: "تعذّر إنشاء رقم فريد لأمر الشراء. حاول مرة أخرى." };
     }
     return actionError(error, "تعذّر إنشاء أمر الشراء. حاول مرة أخرى.");
+  }
+}
+
+type RfqLineInput = {
+  productId: string;
+  quantity: number;
+  targetUnitPrice: string | null;
+};
+
+function rfqLines(formData: FormData): RfqLineInput[] {
+  const productIds = formData.getAll("productId").map((value) => String(value).trim());
+  const quantities = formData.getAll("quantity").map((value) => String(value).trim());
+  const targetPrices = formData
+    .getAll("targetUnitPrice")
+    .map((value) => String(value).trim());
+  if (
+    productIds.length !== quantities.length ||
+    productIds.length !== targetPrices.length ||
+    productIds.length > MAX_ORDER_LINES
+  ) {
+    throw new PurchasingError("تحقق من أصناف وكميات وأسعار الطلب.");
+  }
+
+  const lines: RfqLineInput[] = [];
+  const seenProducts = new Set<string>();
+  for (let index = 0; index < productIds.length; index += 1) {
+    const productId = productIds[index];
+    const rawQuantity = quantities[index];
+    const rawPrice = targetPrices[index];
+    if (!productId && !rawQuantity && !rawPrice) continue;
+    if (!productId) throw new PurchasingError("اختر صنفًا لكل كمية مدخلة.");
+    const quantity = parsePositiveQuantity(rawQuantity);
+    if (quantity === null) {
+      throw new PurchasingError("يجب أن تكون كمية كل صنف رقمًا أكبر من صفر.");
+    }
+    if (seenProducts.has(productId)) {
+      throw new PurchasingError("لا تكرر الصنف نفسه في طلب التسعير.");
+    }
+    seenProducts.add(productId);
+    const targetUnitPrice = rawPrice ? parseRfqUnitPrice(rawPrice) : null;
+    if (rawPrice && targetUnitPrice === null) {
+      throw new PurchasingError("أدخل سعرًا مستهدفًا صالحًا أو اترك الحقل فارغًا.");
+    }
+    lines.push({ productId, quantity, targetUnitPrice });
+  }
+  if (lines.length === 0) {
+    throw new PurchasingError("أضف صنفًا واحدًا على الأقل إلى طلب التسعير.");
+  }
+  return lines;
+}
+
+function rfqSuppliers(formData: FormData) {
+  const supplierIds = formData
+    .getAll("supplierId")
+    .map((value) => String(value).trim())
+    .filter(Boolean);
+  const uniqueIds = [...new Set(supplierIds)];
+  if (uniqueIds.length === 0 || uniqueIds.length > MAX_RFQ_SUPPLIERS) {
+    throw new PurchasingError("اختر موردًا واحدًا على الأقل، وبحد أقصى 50 موردًا.");
+  }
+  if (uniqueIds.length !== supplierIds.length) {
+    throw new PurchasingError("لا تكرر المورد نفسه في طلب التسعير.");
+  }
+  return uniqueIds;
+}
+
+async function lockRfq(tx: TransactionClient, id: string) {
+  const locked = await tx.$queryRaw<Array<{ id: string }>>`
+    SELECT "id" FROM "RequestForQuotation" WHERE "id" = ${id} FOR UPDATE
+  `;
+  if (locked.length === 0) throw new PurchasingError("طلب التسعير غير موجود.");
+  const quotation = await tx.requestForQuotation.findUnique({
+    where: { id },
+    include: {
+      sourcingRequest: { include: { lines: true } },
+      lines: true,
+      purchaseOrder: { select: { id: true } },
+    },
+  });
+  if (!quotation) throw new PurchasingError("طلب التسعير غير موجود.");
+  return quotation;
+}
+
+export async function createSourcingRequest(
+  formData: FormData,
+): Promise<ActionResult> {
+  await requirePermission("supplier.manage");
+
+  const title = field(formData, "title").replace(/\s+/gu, " ");
+  const rawDescription = field(formData, "description");
+  if (rawDescription.length > 2000) {
+    return { ok: false, error: "يجب ألا يتجاوز حقل الوصف 2000 حرف." };
+  }
+  const description = rawDescription || null;
+  const currencyCode = parseRfqCurrencyCode(field(formData, "currencyCode"));
+  if (!title || title.length > 120) {
+    return { ok: false, error: "أدخل عنوانًا لا يتجاوز 120 حرفًا." };
+  }
+  if (!currencyCode) return { ok: false, error: "رمز العملة غير صالح." };
+
+  try {
+    const supplierIds = rfqSuppliers(formData);
+    const lines = rfqLines(formData);
+    const created = await prisma.$transaction(async (tx) => {
+      const suppliers = await tx.supplier.findMany({
+        where: { id: { in: supplierIds }, isActive: true },
+        select: { id: true },
+      });
+      if (suppliers.length !== supplierIds.length) {
+        throw new PurchasingError("تأكد من اختيار موردين نشطين فقط.");
+      }
+
+      const snapshots = await productSnapshots(
+        tx,
+        lines.map(({ productId, quantity }) => ({ productId, quantity })),
+      );
+      const request = await tx.sourcingRequest.create({
+        data: {
+          title,
+          description,
+          currencyCode,
+          lines: {
+            create: snapshots.map((snapshot, index) => ({
+              productId: snapshot.productId,
+              productName: snapshot.productName,
+              productSku: snapshot.productSku,
+              unit: snapshot.unit,
+              requestedQuantity: snapshot.orderedQuantity,
+              targetUnitPrice: lines[index].targetUnitPrice,
+            })),
+          },
+        },
+        select: { id: true, lines: { select: { id: true } } },
+      });
+      const quotations = await tx.requestForQuotation.createManyAndReturn({
+        data: supplierIds.map((supplierId) => ({
+          sourcingRequestId: request.id,
+          supplierId,
+        })),
+        select: { id: true },
+      });
+      await tx.requestForQuotationLine.createMany({
+        data: quotations.flatMap((quotation) =>
+          request.lines.map((line) => ({
+            requestForQuotationId: quotation.id,
+            sourcingRequestLineId: line.id,
+          })),
+        ),
+      });
+      return request;
+    });
+    revalidateRfq();
+    return { ok: true, id: created.id };
+  } catch (error) {
+    return actionError(error, "تعذّر إنشاء طلب التسعير. حاول مرة أخرى.");
+  }
+}
+
+export async function transitionRequestForQuotation(
+  formData: FormData,
+): Promise<ActionResult> {
+  await requirePermission("supplier.manage");
+
+  const id = field(formData, "id");
+  const rawStatus = field(formData, "status");
+  if (!isRequestForQuotationStatus(rawStatus)) {
+    return { ok: false, error: "الحالة المطلوبة غير صالحة." };
+  }
+  const nextStatus: RequestForQuotationStatus = rawStatus;
+  if (!id) return { ok: false, error: "طلب التسعير غير محدد." };
+  if (nextStatus !== "SENT" && nextStatus !== "ACCEPTED" && nextStatus !== "REJECTED") {
+    return { ok: false, error: "الحالة المطلوبة غير صالحة." };
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const quotation = await lockRfq(tx, id);
+      if (!canTransitionRfqStatus(quotation.status, nextStatus)) {
+        throw new PurchasingError("لا يمكن تغيير حالة طلب التسعير بهذه الطريقة.");
+      }
+      if (nextStatus === "SENT") {
+        await tx.requestForQuotation.update({
+          where: { id },
+          data: { status: "SENT", sentAt: new Date() },
+        });
+        return;
+      }
+
+      const [requestLock] = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "SourcingRequest"
+        WHERE "id" = ${quotation.sourcingRequestId}
+        FOR UPDATE
+      `;
+      if (!requestLock) throw new PurchasingError("طلب التوريد غير موجود.");
+      if (nextStatus === "ACCEPTED") {
+        const acceptedCount = await tx.requestForQuotation.count({
+          where: {
+            sourcingRequestId: quotation.sourcingRequestId,
+            status: "ACCEPTED",
+          },
+        });
+        if (acceptedCount > 0) {
+          throw new PurchasingError("تم اعتماد عرض آخر لهذا الطلب بالفعل.");
+        }
+      }
+      const now = new Date();
+      await tx.requestForQuotation.update({
+        where: { id },
+        data: {
+          status: nextStatus,
+          ...(nextStatus === "ACCEPTED" ? { acceptedAt: now } : {}),
+          ...(nextStatus === "REJECTED" ? { rejectedAt: now } : {}),
+        },
+      });
+    });
+    revalidateRfq(id);
+    return { ok: true, id };
+  } catch (error) {
+    return actionError(error, "تعذّر تحديث حالة طلب التسعير.");
+  }
+}
+
+export async function recordRequestForQuotation(
+  formData: FormData,
+): Promise<ActionResult> {
+  await requirePermission("supplier.manage");
+
+  const id = field(formData, "id");
+  if (!id) return { ok: false, error: "طلب التسعير غير محدد." };
+  const rawDelivery = field(formData, "quotedDeliveryAt");
+  const delivery = parseRfqDeliveryDate(rawDelivery);
+  if (!delivery.valid) {
+    return { ok: false, error: "أدخل تاريخ تسليم متوقعًا صالحًا." };
+  }
+  const rawPrices = formData.getAll("quotedUnitPrice").map((value) =>
+    String(value).trim(),
+  );
+  const lineIds = formData.getAll("sourcingRequestLineId").map((value) =>
+    String(value).trim(),
+  );
+  if (rawPrices.length === 0 || rawPrices.length !== lineIds.length) {
+    return { ok: false, error: "تحقق من أسعار جميع أصناف العرض." };
+  }
+  const prices = new Map<string, string>();
+  for (let index = 0; index < lineIds.length; index += 1) {
+    const lineId = lineIds[index];
+    const price = parseRfqUnitPrice(rawPrices[index]);
+    if (!lineId || prices.has(lineId) || price === null) {
+      return { ok: false, error: "أدخل سعرًا صالحًا لكل صنف دون تكرار." };
+    }
+    prices.set(lineId, price);
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const quotation = await lockRfq(tx, id);
+      if (quotation.status !== "SENT") {
+        throw new PurchasingError("يمكن تسجيل عرض المورد بعد إرسال طلب التسعير فقط.");
+      }
+      if (
+        quotation.lines.length !== prices.size ||
+        quotation.lines.some((line) => !prices.has(line.sourcingRequestLineId))
+      ) {
+        throw new PurchasingError("يجب تسجيل سعر لكل صنف مطلوب.");
+      }
+      await tx.requestForQuotationLine.deleteMany({
+        where: { requestForQuotationId: id },
+      });
+      await tx.requestForQuotationLine.createMany({
+        data: quotation.lines.map((line) => ({
+          requestForQuotationId: id,
+          sourcingRequestLineId: line.sourcingRequestLineId,
+          quotedUnitPrice: prices.get(line.sourcingRequestLineId),
+        })),
+      });
+      await tx.requestForQuotation.update({
+        where: { id },
+        data: {
+          status: "RECEIVED",
+          receivedAt: new Date(),
+          quotedDeliveryAt: delivery.date,
+          notes: optionalField(formData, "notes", "الملاحظات", 2000),
+        },
+      });
+    });
+    revalidateRfq(id);
+    return { ok: true, id };
+  } catch (error) {
+    return actionError(error, "تعذّر تسجيل عرض المورد.");
+  }
+}
+
+export async function convertAcceptedQuotationToPurchaseOrder(
+  formData: FormData,
+): Promise<ActionResult> {
+  await requirePermission("purchase_order.create");
+
+  const id = field(formData, "id");
+  if (!id) return { ok: false, error: "عرض السعر غير محدد." };
+
+  try {
+    const created = await prisma.$transaction(async (tx) => {
+      const quotation = await lockRfq(tx, id);
+      if (quotation.status !== "ACCEPTED") {
+        throw new PurchasingError("يجب اعتماد عرض السعر قبل إنشاء أمر الشراء.");
+      }
+      if (quotation.purchaseOrder) {
+        throw new PurchasingError("تم تحويل هذا العرض إلى أمر شراء بالفعل.");
+      }
+      const lines = quotation.sourcingRequest.lines.map((line) => ({
+        productId: line.productId,
+        quantity: line.requestedQuantity,
+      }));
+      return createPurchaseOrderRecord(
+        tx,
+        quotation.supplierId,
+        lines,
+        quotation.id,
+      );
+    });
+    revalidatePurchasing(created.id);
+    revalidateRfq(id);
+    return { ok: true, id: created.id };
+  } catch (error) {
+    if (prismaErrorCode(error) === "P2002") {
+      return {
+        ok: false,
+        error: "تم تحويل هذا العرض بالفعل أو تعذّر إنشاء أمر شراء فريد.",
+      };
+    }
+    return actionError(error, "تعذّر تحويل العرض إلى أمر شراء.");
   }
 }
 

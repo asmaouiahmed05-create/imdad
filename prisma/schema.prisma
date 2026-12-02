@@ -23,6 +23,7 @@ model Product {
   updatedAt             DateTime                   @updatedAt
   movements             StockMovement[]
   purchaseOrderLines    PurchaseOrderLine[]
+  sourcingRequestLines  SourcingRequestLine[]
   finishedProductBoms   BillOfMaterials[]          @relation("BOMFinishedProduct")
   materialBomComponents BillOfMaterialsComponent[] @relation("BOMMaterialProduct")
   customerOrderLines    CustomerOrderLine[]
@@ -143,36 +144,39 @@ model ProductionOrder {
 }
 
 model Supplier {
-  id             String          @id @default(cuid())
-  name           String
-  nameKey        String          @unique
-  contactPerson  String?
-  phone          String?
-  email          String?
-  address        String?
-  notes          String?
-  isActive       Boolean         @default(true)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  purchaseOrders PurchaseOrder[]
+  id                   String                @id @default(cuid())
+  name                 String
+  nameKey              String                @unique
+  contactPerson        String?
+  phone                String?
+  email                String?
+  address              String?
+  notes                String?
+  isActive             Boolean               @default(true)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  purchaseOrders       PurchaseOrder[]
+  requestForQuotations RequestForQuotation[]
 
   @@index([name])
   @@index([isActive, name])
 }
 
 model PurchaseOrder {
-  id          String                 @id @default(cuid())
-  orderNumber String                 @unique
-  status      PurchaseOrderStatus    @default(DRAFT)
-  supplierId  String
-  supplier    Supplier               @relation(fields: [supplierId], references: [id], onDelete: Restrict)
-  lines       PurchaseOrderLine[]
-  receipts    PurchaseOrderReceipt[]
-  createdAt   DateTime               @default(now())
-  updatedAt   DateTime               @updatedAt
-  submittedAt DateTime?
-  receivedAt  DateTime?
-  cancelledAt DateTime?
+  id                    String                 @id @default(cuid())
+  orderNumber           String                 @unique
+  status                PurchaseOrderStatus    @default(DRAFT)
+  supplierId            String
+  supplier              Supplier               @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  lines                 PurchaseOrderLine[]
+  receipts              PurchaseOrderReceipt[]
+  requestForQuotationId String?                @unique
+  requestForQuotation   RequestForQuotation?   @relation(fields: [requestForQuotationId], references: [id], onDelete: Restrict)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  submittedAt           DateTime?
+  receivedAt            DateTime?
+  cancelledAt           DateTime?
 
   @@index([supplierId, createdAt])
   @@index([status, createdAt])
@@ -208,12 +212,86 @@ model PurchaseOrderLine {
   @@index([productId])
 }
 
+model SourcingRequest {
+  id           String                @id @default(cuid())
+  title        String
+  description  String?
+  currencyCode String                @db.VarChar(3)
+  lines        SourcingRequestLine[]
+  quotations   RequestForQuotation[]
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  @@index([createdAt])
+}
+
+model SourcingRequestLine {
+  id                String                    @id @default(cuid())
+  sourcingRequestId String
+  sourcingRequest   SourcingRequest           @relation(fields: [sourcingRequestId], references: [id], onDelete: Restrict)
+  productId         String
+  product           Product                   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productName       String
+  productSku        String
+  unit              String
+  requestedQuantity Float
+  targetUnitPrice   Decimal?                  @db.Decimal(18, 6)
+  quotations        RequestForQuotationLine[]
+  createdAt         DateTime                  @default(now())
+
+  @@unique([sourcingRequestId, productId])
+  @@index([productId])
+}
+
+model RequestForQuotation {
+  id                String                    @id @default(cuid())
+  sourcingRequestId String
+  sourcingRequest   SourcingRequest           @relation(fields: [sourcingRequestId], references: [id], onDelete: Restrict)
+  supplierId        String
+  supplier          Supplier                  @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  status            RequestForQuotationStatus @default(DRAFT)
+  lines             RequestForQuotationLine[]
+  purchaseOrder     PurchaseOrder?
+  quotedDeliveryAt  DateTime?
+  notes             String?
+  sentAt            DateTime?
+  receivedAt        DateTime?
+  acceptedAt        DateTime?
+  rejectedAt        DateTime?
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+
+  @@unique([sourcingRequestId, supplierId])
+  @@index([supplierId, createdAt])
+  @@index([status, updatedAt])
+}
+
+model RequestForQuotationLine {
+  id                    String              @id @default(cuid())
+  requestForQuotationId String
+  requestForQuotation   RequestForQuotation @relation(fields: [requestForQuotationId], references: [id], onDelete: Restrict)
+  sourcingRequestLineId String
+  sourcingRequestLine   SourcingRequestLine @relation(fields: [sourcingRequestLineId], references: [id], onDelete: Restrict)
+  quotedUnitPrice       Decimal?            @db.Decimal(18, 6)
+
+  @@unique([requestForQuotationId, sourcingRequestLineId])
+  @@index([sourcingRequestLineId])
+}
+
 enum PurchaseOrderStatus {
   DRAFT
   SUBMITTED
   PARTIALLY_RECEIVED
   RECEIVED
   CANCELLED
+}
+
+enum RequestForQuotationStatus {
+  DRAFT
+  SENT
+  RECEIVED
+  ACCEPTED
+  REJECTED
 }
 
 enum CustomerOrderStatus {

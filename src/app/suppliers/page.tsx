@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Building2,
   Check,
+  ChartNoAxesCombined,
   ChevronDown,
   ClipboardList,
   Clock3,
@@ -292,6 +293,12 @@ export default async function SuppliersPage({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {canReadPurchaseOrders && (
+              <Button variant="outline" className="h-10 border-sky-300/20 bg-slate-950/40 text-sky-100 hover:bg-sky-300/[0.08]" render={<Link href="/suppliers/performance" />}>
+                <ChartNoAxesCombined aria-hidden="true" />
+                تقييم الأداء
+              </Button>
+            )}
             <ImportExportPanel
               dataset="suppliers"
               filters={{

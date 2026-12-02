@@ -9,6 +9,7 @@ import {
   CircleX,
   ClipboardList,
   Clock3,
+  ChartNoAxesCombined,
   Mail,
   PackageCheck,
   Pencil,
@@ -37,8 +38,23 @@ import { hasPermission } from "@/lib/authorization";
 import { requirePagePermission } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import type { PurchaseOrderStatus } from "@/lib/purchase-order-state";
+import {
+  buildSupplierCompletionTrend,
+  calculateSupplierPerformance,
+  getSupplierPerformanceNow,
+  getSupplierPerformanceTrendStart,
+  getSupplierPerformanceWindow,
+  isSupplierPerformancePeriod,
+  type SupplierPerformancePeriod,
+} from "@/lib/supplier-performance";
+import { SupplierPerformancePanel } from "@/components/purchasing/SupplierPerformancePanel";
 
-type SupplierView = "overview" | "orders" | "receipts" | "activity";
+type SupplierView =
+  | "overview"
+  | "orders"
+  | "receipts"
+  | "activity"
+  | "performance";
 type SupplierActivityEvent = {
   id: string;
   date: Date;
@@ -79,8 +95,15 @@ function firstValue(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function sectionHref(supplierId: string, view: SupplierView) {
-  const search = view === "overview" ? "" : `?view=${view}`;
+function sectionHref(
+  supplierId: string,
+  view: SupplierView,
+  period?: SupplierPerformancePeriod,
+) {
+  const params = new URLSearchParams();
+  if (view !== "overview") params.set("view", view);
+  if (view === "performance" && period) params.set("period", period);
+  const search = params.size ? `?${params.toString()}` : "";
   return `/suppliers/${encodeURIComponent(supplierId)}${search}#supplier-content`;
 }
 
@@ -173,11 +196,26 @@ export default async function SupplierDetailsPage({
   await connection();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const saved = firstValue(query.saved) === "1";
+  const requestedPeriod = firstValue(query.period);
+  const performancePeriod: SupplierPerformancePeriod =
+    isSupplierPerformancePeriod(requestedPeriod) ? requestedPeriod : "90d";
+  const performanceNow = getSupplierPerformanceNow();
   const supplier = await prisma.supplier.findUnique({
     where: { id },
     include: { _count: { select: { purchaseOrders: true } } },
   });
   if (!supplier) notFound();
+
+  const requestedView = firstValue(query.view);
+  const selectedView: SupplierView =
+    requestedView === "orders" ||
+    requestedView === "receipts" ||
+    requestedView === "activity" ||
+    requestedView === "performance"
+      ? canReadPurchaseOrders
+        ? requestedView
+        : "overview"
+      : "overview";
 
   const [orders, orderStatusCounts, receiptCount, receipts, activityOrders] =
     canReadPurchaseOrders
@@ -232,6 +270,64 @@ export default async function SupplierDetailsPage({
           }),
         ])
       : [[], [], 0, [], []];
+
+  const performanceWindow = getSupplierPerformanceWindow(
+    performancePeriod,
+    performanceNow,
+  );
+  const performanceTrendStart = getSupplierPerformanceTrendStart(
+    performancePeriod,
+    performanceNow,
+  );
+  const [performanceOrders, completedPerformanceOrders] =
+    selectedView === "performance" && canReadPurchaseOrders
+      ? await Promise.all([
+          prisma.purchaseOrder.findMany({
+            where: {
+              supplierId: supplier.id,
+              ...(performanceWindow.from
+                ? { createdAt: { gte: performanceWindow.from, lte: performanceWindow.to } }
+                : { createdAt: { lte: performanceWindow.to } }),
+              status: { in: ["PARTIALLY_RECEIVED", "RECEIVED"] },
+              lines: { some: { receivedQuantity: { gt: 0 } } },
+            },
+            select: {
+              id: true,
+              orderNumber: true,
+              status: true,
+              createdAt: true,
+              receivedAt: true,
+              lines: {
+                select: { orderedQuantity: true, receivedQuantity: true },
+              },
+            },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          }),
+          prisma.purchaseOrder.findMany({
+            where: {
+              supplierId: supplier.id,
+              status: "RECEIVED",
+              receivedAt: { gte: performanceTrendStart, lte: performanceNow },
+            },
+            select: { supplierId: true, receivedAt: true },
+            orderBy: [{ receivedAt: "asc" }, { id: "asc" }],
+          }),
+        ])
+      : [[], []];
+  const performanceScorecard = calculateSupplierPerformance(
+    performanceOrders,
+    performanceWindow,
+  );
+  const performanceTrend = buildSupplierCompletionTrend(
+    completedPerformanceOrders.flatMap((order) =>
+      order.receivedAt
+        ? [{ supplierId: order.supplierId, receivedAt: order.receivedAt }]
+        : [],
+    ),
+    performancePeriod,
+    performanceNow,
+    supplier.id,
+  );
 
   const getStatusCount = (status: PurchaseOrderStatus) =>
     orderStatusCounts.find((item) => item.status === status)?._count._all ?? 0;
@@ -303,15 +399,6 @@ export default async function SupplierDetailsPage({
         .slice(0, 15)
     : [];
 
-  const requestedView = firstValue(query.view);
-  const selectedView: SupplierView =
-    requestedView === "orders" ||
-    requestedView === "receipts" ||
-    requestedView === "activity"
-      ? canReadPurchaseOrders
-        ? requestedView
-        : "overview"
-      : "overview";
   const views: Array<{ id: SupplierView; label: string; icon: LucideIcon }> = [
     { id: "overview", label: "نظرة عامة", icon: Building2 },
     ...(canReadPurchaseOrders
@@ -319,6 +406,11 @@ export default async function SupplierDetailsPage({
           { id: "orders" as const, label: "أوامر الشراء", icon: ClipboardList },
           { id: "receipts" as const, label: "الاستلامات", icon: PackageCheck },
           { id: "activity" as const, label: "النشاط", icon: Clock3 },
+          {
+            id: "performance" as const,
+            label: "تقييم الأداء",
+            icon: ChartNoAxesCombined,
+          },
         ]
       : []),
   ];
@@ -476,7 +568,11 @@ export default async function SupplierDetailsPage({
           {views.map(({ id: view, label, icon: Icon }) => (
             <Link
               key={view}
-              href={sectionHref(supplier.id, view)}
+              href={sectionHref(
+                supplier.id,
+                view,
+                view === "performance" ? performancePeriod : undefined,
+              )}
               aria-current={selectedView === view ? "page" : undefined}
               className={`relative flex min-h-12 shrink-0 items-center gap-2 px-3 text-sm font-medium transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 sm:px-4 ${
                 selectedView === view
@@ -966,6 +1062,7 @@ export default async function SupplierDetailsPage({
                             className="absolute inset-y-9 start-[17px] w-px bg-border sm:start-[19px]"
                           />
                         )}
+
                         <span
                           className={`relative z-10 grid size-9 place-items-center rounded-full ring-4 ring-card sm:size-10 ${tone}`}
                         >
@@ -1022,6 +1119,16 @@ export default async function SupplierDetailsPage({
                 />
               )}
             </section>
+          )}
+
+          {selectedView === "performance" && canReadPurchaseOrders && (
+            <SupplierPerformancePanel
+              supplierId={supplier.id}
+              period={performancePeriod}
+              asOf={performanceNow}
+              scorecard={performanceScorecard}
+              trend={performanceTrend}
+            />
           )}
         </div>
       </section>
