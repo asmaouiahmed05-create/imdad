@@ -13,17 +13,17 @@ type StockStatusChartProps = {
 
 export function StockStatusChart({ data, total }: StockStatusChartProps) {
   return (
-    <Card className="min-w-0 rounded-2xl border-white/[0.07] bg-slate-900/75 py-5 text-slate-100 shadow-xl shadow-black/10">
+    <Card className="min-w-0 rounded-2xl border-slate-200 bg-white py-5 text-slate-900 shadow-[var(--shadow-card)]">
       <CardHeader className="flex-row items-start justify-between gap-4 space-y-0 px-5 sm:px-6">
         <div>
-          <CardTitle className="text-sm font-semibold text-white">
+          <CardTitle className="text-sm font-semibold text-slate-900">
             حالة المخزون
           </CardTitle>
           <CardDescription className="mt-1 text-xs text-slate-500">
             توزيع الأصناف حسب مستوى التوفر
           </CardDescription>
         </div>
-        <span className="rounded-lg border border-white/[0.07] bg-slate-800/80 px-2.5 py-1 text-xs text-slate-300">
+        <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-600">
           {numberFormatter.format(total)} صنف
         </span>
       </CardHeader>
@@ -54,24 +54,24 @@ export function StockStatusChart({ data, total }: StockStatusChartProps) {
                       formatter={(value) => numberFormatter.format(Number(value))}
                       contentStyle={{
                         direction: "rtl",
-                        backgroundColor: "#0f172a",
-                        border: "1px solid rgba(148,163,184,0.18)",
+                        backgroundColor: "#ffffff",
+                        border: "1px solid #e2e8f0",
                         borderRadius: "12px",
-                        color: "#e2e8f0",
+                        color: "#334155",
                         fontSize: "12px",
                       }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-3xl font-semibold tabular-nums text-white">
+                  <span className="text-3xl font-semibold tabular-nums text-slate-900">
                     {numberFormatter.format(total)}
                   </span>
                   <span className="mt-1 text-xs text-slate-500">إجمالي الأصناف</span>
                 </div>
               </>
             ) : (
-              <div className="flex h-full items-center justify-center rounded-full border border-dashed border-slate-700 text-xs text-slate-500">
+              <div className="flex h-full items-center justify-center rounded-full border border-dashed border-slate-200 text-xs text-slate-500">
                 لا توجد بيانات لعرضها
               </div>
             )}
@@ -89,9 +89,9 @@ export function StockStatusChart({ data, total }: StockStatusChartProps) {
                     className="size-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="truncate">{item.name}</span>
+                  <span className="truncate text-slate-600">{item.name}</span>
                 </span>
-                <span className="font-medium tabular-nums text-slate-200">
+                <span className="font-medium tabular-nums text-slate-800">
                   {numberFormatter.format(item.value)}
                 </span>
               </li>

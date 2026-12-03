@@ -38,22 +38,22 @@ export default async function EditProductionOrderPage({
     <main className="mx-auto w-full max-w-4xl space-y-5 p-4 sm:p-6 lg:p-8">
       <Link
         href={`/production/orders/${id}`}
-        className="text-sm text-slate-400 hover:text-white"
+        className="text-sm text-slate-600 hover:text-slate-950"
       >
         تفاصيل أمر الإنتاج
       </Link>
-      <section className="rounded-2xl border border-white/[0.07] bg-slate-900/75 p-5 sm:p-7">
-        <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-sky-300">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-sky-700">
           تعديل مسودة
         </p>
-        <h1 className="mb-2 text-xl font-semibold text-white">
+        <h1 className="mb-2 text-xl font-semibold text-slate-950">
           تعديل أمر الإنتاج
         </h1>
-        <p className="mb-6 text-sm text-slate-400">
+        <p className="mb-6 text-sm text-slate-600">
           يمكن تعديل المسودة فقط. يجب أن تبقى قائمة المواد معتمدة ونشطة.
         </p>
         {!orderBomIsActive && (
-          <p className="mb-5 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3 text-sm text-amber-200">
+          <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             مراجعة القائمة السابقة لم تعد نشطة. اختر مراجعة معتمدة بديلة قبل
             حفظ المسودة.
           </p>

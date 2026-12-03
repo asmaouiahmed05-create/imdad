@@ -39,6 +39,16 @@ export const PRODUCTION_ORDER_STATUS_CLASSES: Record<
   CANCELLED: "border-rose-400/20 bg-rose-400/10 text-rose-300",
 };
 
+export const PRODUCTION_ORDER_STATUS_LIGHT_CLASSES: Record<
+  ProductionOrderStatusValue,
+  string
+> = {
+  DRAFT: "border-slate-200 bg-slate-100 text-slate-700",
+  IN_PROGRESS: "border-sky-200 bg-sky-50 text-sky-800",
+  COMPLETED: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  CANCELLED: "border-rose-200 bg-rose-50 text-rose-800",
+};
+
 const QUANTITY_SCALE = BigInt(1_000_000);
 const MAX_SCALED_QUANTITY = BigInt(1_000_000_000) * QUANTITY_SCALE;
 

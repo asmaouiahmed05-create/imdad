@@ -29,19 +29,19 @@ export default async function NewProductionOrderPage({
     <main className="mx-auto w-full max-w-4xl space-y-5 p-4 sm:p-6 lg:p-8">
       <Link
         href="/production"
-        className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-white"
+        className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-950"
       >
         <ChevronRight aria-hidden="true" className="size-4" />
         الإنتاج
       </Link>
-      <section className="rounded-2xl border border-white/[0.07] bg-slate-900/75 p-5 sm:p-7">
-        <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-sky-300">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-sky-700">
           تخطيط الإنتاج
         </p>
-        <h1 className="mb-2 text-xl font-semibold text-white">
+        <h1 className="mb-2 text-xl font-semibold text-slate-950">
           إنشاء أمر إنتاج
         </h1>
-        <p className="mb-6 text-sm leading-6 text-slate-400">
+        <p className="mb-6 text-sm leading-6 text-slate-600">
           اختر مراجعة معتمدة وحدد الكمية. سيُعاد احتساب احتياجات المواد والتحقق
           من المخزون عند بدء الإنتاج وإكماله.
         </p>

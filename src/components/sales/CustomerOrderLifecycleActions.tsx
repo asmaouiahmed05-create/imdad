@@ -14,10 +14,12 @@ export function CustomerOrderLifecycleActions({
   orderId,
   status,
   canManage,
+  appearance = "default",
 }: {
   orderId: string;
   status: CustomerOrderStatus;
   canManage: boolean;
+  appearance?: "default" | "light";
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -44,7 +46,14 @@ export function CustomerOrderLifecycleActions({
   return (
     <div className="space-y-3">
       {error && (
-        <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[0.06] px-3 py-2 text-sm text-rose-200">
+        <p
+          role="alert"
+          className={`rounded-lg px-3 py-2 text-sm ${
+            appearance === "light"
+              ? "border border-rose-200 bg-rose-50 text-rose-800"
+              : "border border-rose-400/20 bg-rose-400/[0.06] text-rose-200"
+          }`}
+        >
           {error}
         </p>
       )}

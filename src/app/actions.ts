@@ -1,7 +1,9 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import {
+  MAX_INVENTORY_DECIMAL_PLACES,
   createProductWithInitialStock,
   parseInventoryQuantity,
 } from "@/lib/inventory-quantity";
@@ -64,6 +66,7 @@ export async function createProduct(
     });
 
     revalidatePath("/");
+    revalidatePath("/inventory");
     revalidatePath("/production");
     return { ok: true };
   } catch (e) {
@@ -76,6 +79,60 @@ export async function createProduct(
 }
 class MovementError extends Error {}
 
+type MovementProduct = { id: string; name: string };
+type StockMovementTransaction = Prisma.TransactionClient;
+
+async function applyStockMovement(
+  tx: StockMovementTransaction,
+  product: MovementProduct,
+  movement: {
+    type: "IN" | "OUT";
+    quantity: number;
+    reason: string | null;
+    reference: string | null;
+    createdAt?: Date;
+  },
+) {
+  if (movement.type === "OUT") {
+    await assertUnreservedStockAvailable(tx, [
+      {
+        productId: product.id,
+        productName: product.name,
+        quantity: movement.quantity,
+      },
+    ]);
+  }
+
+  const result =
+    movement.type === "OUT"
+      ? await tx.product.updateMany({
+          where: {
+            id: product.id,
+            quantity: { gte: movement.quantity },
+          },
+          data: { quantity: { decrement: movement.quantity } },
+        })
+      : await tx.product.updateMany({
+          where: { id: product.id },
+          data: { quantity: { increment: movement.quantity } },
+        });
+
+  if (result.count === 0) {
+    throw new MovementError("الكمية المطلوبة أكبر من المخزون المتاح");
+  }
+
+  await tx.stockMovement.create({
+    data: {
+      productId: product.id,
+      type: movement.type,
+      quantity: movement.quantity,
+      reason: movement.reason,
+      reference: movement.reference,
+      ...(movement.createdAt ? { createdAt: movement.createdAt } : {}),
+    },
+  });
+}
+
 export async function recordMovement(
   formData: FormData
 ): Promise<{ ok: boolean; error?: string }> {
@@ -87,6 +144,8 @@ export async function recordMovement(
     String(formData.get("quantity") ?? ""),
     false,
   );
+  const rawMovementDate = String(formData.get("movementDate") ?? "").trim();
+  const movementDate = new Date(rawMovementDate);
   const reason = String(formData.get("reason") ?? "").trim() || null;
   const reference = String(formData.get("reference") ?? "").trim() || null;
 
@@ -98,6 +157,16 @@ export async function recordMovement(
       error: "أدخل كمية أكبر من صفر ضمن النطاق والدقة المسموحين",
     };
   }
+  if (
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u.test(rawMovementDate) ||
+    Number.isNaN(movementDate.getTime()) ||
+    movementDate.toISOString() !== rawMovementDate
+  ) {
+    return { ok: false, error: "أدخل تاريخًا ووقتًا صالحين للحركة" };
+  }
+  if (movementDate.getTime() > Date.now()) {
+    return { ok: false, error: "لا يمكن تسجيل حركة بتاريخ مستقبلي" };
+  }
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -107,48 +176,87 @@ export async function recordMovement(
         select: { id: true, name: true },
       });
       if (!product) throw new MovementError("المنتج غير موجود");
-      if (type === "OUT") {
-        await assertUnreservedStockAvailable(tx, [
-          { productId, productName: product.name, quantity },
-        ]);
-      }
-
-      const result =
-        type === "OUT"
-          ? await tx.product.updateMany({
-              where: { id: productId, quantity: { gte: quantity } },
-              data: { quantity: { decrement: quantity } },
-            })
-          : await tx.product.updateMany({
-              where: { id: productId },
-              data: { quantity: { increment: quantity } },
-            });
-
-      if (result.count === 0) {
-        if (type === "OUT") {
-          const product = await tx.product.findUnique({
-            where: { id: productId },
-            select: { id: true },
-          });
-          if (product) {
-            throw new MovementError("الكمية المطلوبة أكبر من المخزون المتاح");
-          }
-        }
-        throw new MovementError("المنتج غير موجود");
-      }
-
-      await tx.stockMovement.create({
-        data: { productId, type, quantity, reason, reference },
+      await applyStockMovement(tx, product, {
+        type,
+        quantity,
+        reason,
+        reference,
+        createdAt: movementDate,
       });
     });
 
     revalidatePath("/");
+    revalidatePath("/inventory");
     revalidatePath("/production");
     return { ok: true };
   } catch (e) {
     if (e instanceof MovementError) return { ok: false, error: e.message };
     if (e instanceof SalesOrderError) return { ok: false, error: e.message };
     return { ok: false, error: "تعذر حفظ الحركة، حاول مرة أخرى" };
+  }
+}
+
+export async function adjustStock(
+  formData: FormData,
+): Promise<{ ok: boolean; adjusted?: boolean; error?: string }> {
+  await requirePermission("stock.move");
+
+  const productId = String(formData.get("productId") ?? "").trim();
+  const countedQuantity = parseInventoryQuantity(
+    String(formData.get("countedQuantity") ?? ""),
+    true,
+  );
+  const reason = String(formData.get("reason") ?? "").trim();
+
+  if (!productId) return { ok: false, error: "اختر المنتج" };
+  if (countedQuantity === null) {
+    return {
+      ok: false,
+      error: "أدخل كمية جرد صالحة ضمن النطاق والدقة المسموحين",
+    };
+  }
+  if (!reason || reason.length > 300) {
+    return {
+      ok: false,
+      error: "أدخل سببًا للتسوية (بحد أقصى 300 حرف)",
+    };
+  }
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      await lockInventoryProducts(tx, [productId]);
+      const product = await tx.product.findUnique({
+        where: { id: productId },
+        select: { id: true, name: true, quantity: true },
+      });
+      if (!product) throw new MovementError("المنتج غير موجود");
+
+      const difference = Number(
+        (countedQuantity - product.quantity).toFixed(
+          MAX_INVENTORY_DECIMAL_PLACES,
+        ),
+      );
+      if (difference === 0) return { adjusted: false };
+
+      await applyStockMovement(tx, product, {
+        type: difference > 0 ? "IN" : "OUT",
+        quantity: Math.abs(difference),
+        reason: `تسوية جرد - الكمية الفعلية: ${countedQuantity} - السبب: ${reason}`,
+        reference: `رصيد النظام السابق: ${product.quantity}`,
+      });
+      return { adjusted: true };
+    });
+
+    if (result.adjusted) {
+      revalidatePath("/");
+      revalidatePath("/inventory");
+      revalidatePath("/production");
+    }
+    return { ok: true, adjusted: result.adjusted };
+  } catch (e) {
+    if (e instanceof MovementError) return { ok: false, error: e.message };
+    if (e instanceof SalesOrderError) return { ok: false, error: e.message };
+    return { ok: false, error: "تعذّر تطبيق التسوية، حاول مرة أخرى" };
   }
 }
 function prismaErrorCode(e: unknown): string | undefined {
@@ -244,6 +352,7 @@ export async function updateProduct(
     });
     if (!result.ok) return result;
     revalidatePath("/");
+    revalidatePath("/inventory");
     revalidatePath("/production/boms");
     revalidatePath("/production");
     return { ok: true };
@@ -294,6 +403,7 @@ export async function deleteProduct(
     }
     await prisma.product.delete({ where: { id } });
     revalidatePath("/");
+    revalidatePath("/inventory");
     revalidatePath("/production");
     return { ok: true };
   } catch (e) {

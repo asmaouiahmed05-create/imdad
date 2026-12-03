@@ -4,6 +4,7 @@ import { hasPermission } from "@/lib/authorization";
 import { requirePagePermission } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { isRecordId } from "@/lib/production-bom";
+import { getAvailableProductionMaterialQuantities } from "@/lib/production-order-data";
 
 export default async function ProductionOrderDetailPage({
   params,
@@ -20,9 +21,6 @@ export default async function ProductionOrderDetailPage({
       bom: {
         include: {
           components: {
-            include: {
-              materialProduct: { select: { quantity: true } },
-            },
             orderBy: { materialName: "asc" },
           },
         },
@@ -36,6 +34,9 @@ export default async function ProductionOrderDetailPage({
     },
   });
   if (!order) notFound();
+  const availableByProduct = await getAvailableProductionMaterialQuantities(
+    order.bom.components.map((component) => component.materialProductId),
+  );
 
   return (
     <ProductionOrderDetail
@@ -49,6 +50,9 @@ export default async function ProductionOrderDetailPage({
         plannedStartDate: order.plannedStartDate?.toISOString() ?? null,
         expectedCompletionDate:
           order.expectedCompletionDate?.toISOString() ?? null,
+        startedAt: order.startedAt?.toISOString() ?? null,
+        completedAt: order.completedAt?.toISOString() ?? null,
+        cancelledAt: order.cancelledAt?.toISOString() ?? null,
         notes: order.notes,
         createdAt: order.createdAt.toISOString(),
         bom: {
@@ -64,7 +68,8 @@ export default async function ProductionOrderDetailPage({
             materialSku: component.materialSku,
             unit: component.unit,
             quantityPerUnit: component.quantityPerUnit.toString(),
-            availableQuantity: component.materialProduct.quantity,
+            availableQuantity:
+              availableByProduct.get(component.materialProductId) ?? 0,
           })),
         },
         movements: order.movements.map((movement) => ({

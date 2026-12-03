@@ -72,22 +72,30 @@ export default async function SalesPage() {
     <main className="mx-auto w-full max-w-[1600px] space-y-6 p-4 sm:p-6 lg:p-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-sky-300">
+          <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-sky-700">
             المبيعات والعملاء
           </p>
-          <h1 className="text-xl font-semibold text-white sm:text-2xl">
-            طلبات العملاء
+          <h1 className="text-xl font-semibold text-slate-950 sm:text-2xl">
+            مركز إدارة المبيعات
           </h1>
-          <p className="mt-2 text-sm text-slate-400">
-            إدارة سجلات العملاء وطلبات المنتجات النهائية وحجوزات المخزون.
+          <p className="mt-2 text-sm text-slate-600">
+            متابعة طلبات العملاء وحالة الحجوزات والتجهيز من مساحة عمل واحدة.
           </p>
         </div>
-        {canManageOrders && (
-          <Button render={<Link href="/sales/orders/new" />}>
-            <Plus aria-hidden="true" />
-            إنشاء طلب عميل
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            render={<Link href="/sales/orders" />}
+          >
+            إدارة الطلبات
           </Button>
-        )}
+          {canManageOrders && (
+            <Button render={<Link href="/sales/orders/new" />}>
+              <Plus aria-hidden="true" />
+              إنشاء طلب عميل
+            </Button>
+          )}
+        </div>
       </header>
 
       <section
@@ -121,19 +129,19 @@ export default async function SalesPage() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(260px,0.7fr)]">
-        <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-slate-900/75">
-          <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-4">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
             <div>
-              <h2 className="text-base font-semibold text-white">
+              <h2 className="text-base font-semibold text-slate-950">
                 أحدث الطلبات
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-slate-500">
                 السجلات المحفوظة في قاعدة البيانات.
               </p>
             </div>
             <Link
               href="/sales/orders"
-              className="inline-flex items-center gap-1 text-sm text-sky-300 hover:text-sky-200"
+              className="inline-flex items-center gap-1 text-sm text-sky-800 hover:text-sky-950"
             >
               كل الطلبات <ArrowLeft aria-hidden="true" className="size-4" />
             </Link>
@@ -141,7 +149,7 @@ export default async function SalesPage() {
 
           {recentOrders.length === 0 ? (
             <div className="px-5 py-10 text-center">
-              <p className="font-medium text-slate-200">لا توجد طلبات بعد.</p>
+              <p className="font-medium text-slate-800">لا توجد طلبات بعد.</p>
               {canManageOrders && (
                 <Button className="mt-4" render={<Link href="/sales/orders/new" />}>
                   إنشاء أول طلب
@@ -149,21 +157,21 @@ export default async function SalesPage() {
               )}
             </div>
           ) : (
-            <div className="divide-y divide-white/[0.05]">
+            <div className="divide-y divide-slate-100">
               {recentOrders.map((order) => (
                 <Link
                   key={order.id}
                   href={`/sales/orders/${order.id}`}
-                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition hover:bg-white/[0.03]"
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition hover:bg-slate-50"
                 >
                   <div className="min-w-0">
-                    <p className="font-mono text-xs text-sky-300" dir="ltr">
+                    <p className="font-mono text-xs text-sky-800" dir="ltr">
                       {order.orderNumber}
                     </p>
-                    <p className="mt-1 truncate text-sm font-medium text-white">
+                    <p className="mt-1 truncate text-sm font-medium text-slate-900">
                       {order.customerName}
                     </p>
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-xs text-slate-600">
                       {order.lines
                         .map(
                           (line) =>
@@ -176,7 +184,10 @@ export default async function SalesPage() {
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-2">
-                    <CustomerOrderStatusBadge status={order.status} />
+                    <CustomerOrderStatusBadge
+                      status={order.status}
+                      appearance="light"
+                    />
                     {order.expectedFulfillmentAt && (
                       <span className="text-xs text-slate-500">
                         متوقع{" "}
@@ -193,16 +204,16 @@ export default async function SalesPage() {
         <div className="space-y-4">
           <Link
             href="/sales/customers"
-            className="flex items-center gap-4 rounded-2xl border border-white/[0.07] bg-slate-900/75 p-5 transition hover:border-sky-400/20"
+            className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-sky-300"
           >
-            <span className="grid size-11 place-items-center rounded-xl bg-sky-400/10 text-sky-300">
+            <span className="grid size-11 place-items-center rounded-xl bg-sky-50 text-sky-700">
               <UsersRound aria-hidden="true" className="size-5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold text-white">
+              <span className="block font-semibold text-slate-950">
                 سجل العملاء
               </span>
-              <span className="mt-1 block text-sm text-slate-400">
+              <span className="mt-1 block text-sm text-slate-600">
                 {numberFormatter.format(customerCount)} عميل مسجل
               </span>
             </span>
@@ -218,8 +229,8 @@ export default async function SalesPage() {
               إضافة عميل
             </Button>
           )}
-          <div className="rounded-2xl border border-white/[0.07] bg-slate-900/75 p-5">
-            <h2 className="font-semibold text-white">حالة الطلبات</h2>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="font-semibold text-slate-950">حالة الطلبات</h2>
             <div className="mt-4 space-y-3">
               {Object.entries(CUSTOMER_ORDER_STATUS_LABELS).map(
                 ([status, label]) => (
@@ -227,8 +238,11 @@ export default async function SalesPage() {
                     key={status}
                     className="flex items-center justify-between gap-3 text-sm"
                   >
-                    <span className="text-slate-400">{label}</span>
-                    <Badge variant="outline" className="border-white/10 text-slate-200">
+                    <span className="text-slate-600">{label}</span>
+                    <Badge
+                      variant="outline"
+                      className="border-slate-200 bg-slate-50 text-slate-700"
+                    >
                       {numberFormatter.format(counts[status as CustomerOrderStatus])}
                     </Badge>
                   </div>

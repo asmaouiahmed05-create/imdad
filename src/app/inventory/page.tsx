@@ -4,14 +4,20 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleCheck,
+  ClipboardList,
+  Filter,
   Package,
+  PackageCheck,
   PackageX,
+  Search,
+  Warehouse,
 } from "lucide-react";
 import { connection } from "next/server";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -25,7 +31,10 @@ import { ProductActions } from "@/components/dashboard/ProductActions";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { StockStatusChart } from "@/components/dashboard/StockStatusChart";
 import { TopProductsChart } from "@/components/dashboard/TopProductsChart";
-import type { StockStatusDatum, WarehouseProduct } from "@/components/dashboard/types";
+import type {
+  StockStatusDatum,
+  WarehouseProduct,
+} from "@/components/dashboard/types";
 import { prisma } from "@/lib/db";
 import {
   inventoryStatus,
@@ -36,7 +45,12 @@ import { RecordMovementButton } from "@/components/dashboard/RecordMovementButto
 import { RecentMovementsCard } from "@/components/dashboard/RecentMovementsCard";
 import { requirePagePermission } from "@/lib/authz";
 import { hasPermission } from "@/lib/authorization";
-import { PRODUCT_CLASSIFICATION_LABELS } from "@/lib/production-bom";
+import {
+  isProductClassification,
+  PRODUCT_CLASSIFICATION_LABELS,
+  PRODUCT_CLASSIFICATIONS,
+  type ProductClassificationValue,
+} from "@/lib/production-bom";
 import { ImportExportPanel } from "@/components/data-transfer/ImportExportPanel";
 
 const numberFormatter = new Intl.NumberFormat("ar-DZ", {
@@ -48,6 +62,7 @@ const PAGE_SIZE = 10;
 type SearchParams = Promise<{
   q?: string | string[];
   status?: string | string[];
+  classification?: string | string[];
   page?: string | string[];
 }>;
 
@@ -55,10 +70,16 @@ function firstValue(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function pageHref(query: string, status: InventoryStatus, page: number) {
+function pageHref(
+  query: string,
+  status: InventoryStatus,
+  classification: ProductClassificationValue | undefined,
+  page: number,
+) {
   const params = new URLSearchParams();
   if (query) params.set("q", query);
   if (status !== "all") params.set("status", status);
+  if (classification) params.set("classification", classification);
   params.set("page", String(page));
   return `/inventory?${params.toString()}`;
 }
@@ -80,6 +101,10 @@ export default async function Home({
     requestedStatus === "out"
       ? requestedStatus
       : "all";
+  const requestedClassification = firstValue(params.classification);
+  const classification = isProductClassification(requestedClassification)
+    ? requestedClassification
+    : undefined;
   const rawPage = firstValue(params.page);
   const parsedPage = rawPage && /^\d+$/.test(rawPage) ? Number(rawPage) : 1;
   const requestedPage =
@@ -94,7 +119,11 @@ export default async function Home({
       }
     : {};
   const where: Prisma.ProductWhereInput = {
-    AND: [searchFilter, inventoryStatusWhere(status)],
+    AND: [
+      searchFilter,
+      inventoryStatusWhere(status),
+      ...(classification ? [{ classification }] : []),
+    ],
   };
 
   const [
@@ -104,6 +133,7 @@ export default async function Home({
     outOfStockCount,
     availableCount,
     matchingCount,
+    categoryGroups,
     topProducts,
   ] = await Promise.all([
     prisma.product.count(),
@@ -114,6 +144,11 @@ export default async function Home({
     prisma.product.count({ where: inventoryStatusWhere("out") }),
     prisma.product.count({ where: inventoryStatusWhere("normal") }),
     prisma.product.count({ where }),
+    prisma.product.groupBy({
+      by: ["classification"],
+      _count: { _all: true },
+      _sum: { quantity: true },
+    }),
     prisma.product.findMany({
       select: { name: true, sku: true, quantity: true },
       orderBy: { quantity: "desc" },
@@ -140,54 +175,76 @@ export default async function Home({
     take: PAGE_SIZE,
   });
 
+  const showingFrom = matchingCount ? (currentPage - 1) * PAGE_SIZE + 1 : 0;
+  const showingTo = Math.min(currentPage * PAGE_SIZE, matchingCount);
+  const categoryCounts = new Map(
+    categoryGroups.map((group) => [
+      group.classification,
+      {
+        count: group._count._all,
+        quantity: group._sum.quantity ?? 0,
+      },
+    ]),
+  );
   const stockStatus: StockStatusDatum[] = [
     { name: "متوفر", value: availableCount, color: "#34d399" },
     { name: "مخزون منخفض", value: lowStockCount, color: "#a78bfa" },
     { name: "نفد المخزون", value: outOfStockCount, color: "#fb7185" },
   ];
-
-  const showingFrom = matchingCount ? (currentPage - 1) * PAGE_SIZE + 1 : 0;
-  const showingTo = Math.min(currentPage * PAGE_SIZE, matchingCount);
+  const categories = [
+    { value: "MATERIAL", icon: Boxes, tone: "sky" },
+    { value: "FINISHED_GOOD", icon: PackageCheck, tone: "emerald" },
+    { value: "BOTH", icon: Package, tone: "violet" },
+    { value: "UNCLASSIFIED", icon: Filter, tone: "slate" },
+  ] as const;
 
   return (
-    <main className="mx-auto w-full max-w-[1600px] space-y-6 p-4 sm:p-6 lg:p-8">
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-sky-300">
-            نظرة عامة
-          </p>
-          <h2 className="text-xl font-semibold text-white sm:text-2xl">
-            ملخص المخزون
-          </h2>
-          <p className="mt-2 text-sm text-slate-400">
-            متابعة مستويات الأصناف والكميات المتاحة في مخازنك.
+    <main className="mx-auto w-full max-w-[1600px] space-y-7 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-wrap items-end justify-between gap-5">
+        <div className="min-w-0">
+          <div className="mb-3 flex items-center gap-2 text-xs font-medium text-slate-500">
+            <Warehouse aria-hidden="true" className="size-4 text-sky-700" />
+            <span>العمليات</span>
+            <span aria-hidden="true">/</span>
+            <span className="text-slate-700">المخزون</span>
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+            مركز إدارة المخزون
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+            نظرة موحدة على كميات المنتجات، تنبيهات إعادة الطلب، وحركات المخزون.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/5 px-3 py-2 text-xs text-emerald-300">
-            <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.65)]" />
-            بيانات المخزون مباشرة
-          </div>
-          <div className="flex items-center gap-2">
-            <ImportExportPanel
-              dataset="products"
-              filters={{
-                ...(query ? { q: query } : {}),
-                ...(status !== "all" ? { status } : {}),
-              }}
-              importDataset={
-                hasPermission(principal.role, "product.create") ? "products" : undefined
-              }
-            />
-            {hasPermission(principal.role, "stock.move") && (
-              <RecordMovementButton />
-            )}
-            {hasPermission(principal.role, "product.create") && (
-              <AddProductDialog />
-            )}
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="me-1 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+            <span className="size-2 rounded-full bg-emerald-500" />
+            بيانات مباشرة
+          </span>
+          <Link
+            href="#recent-movements"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
+          >
+            <ClipboardList aria-hidden="true" className="size-4" />
+            سجل الحركات
+          </Link>
+          {hasPermission(principal.role, "stock.move") && (
+            <RecordMovementButton />
+          )}
+          {hasPermission(principal.role, "product.create") && (
+            <AddProductDialog />
+          )}
+          <ImportExportPanel
+            dataset="products"
+            filters={{
+              ...(query ? { q: query } : {}),
+              ...(status !== "all" ? { status } : {}),
+            }}
+            importDataset={
+              hasPermission(principal.role, "product.create") ? "products" : undefined
+            }
+          />
         </div>
-      </section>
+      </header>
 
       <section
         aria-label="إحصائيات المخزون"
@@ -233,31 +290,150 @@ export default async function Home({
         <TopProductsChart data={topProducts} />
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-white/[0.07] bg-slate-900/75 shadow-xl shadow-black/10">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-4 sm:px-6">
+      <section aria-labelledby="categories-heading" className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-white">قائمة الأصناف</h2>
-            <p className="mt-1 text-xs text-slate-400">
-              تفاصيل الكميات وحدود إعادة الطلب لكل صنف.
+            <h2
+              id="categories-heading"
+              className="text-base font-semibold text-slate-900"
+            >
+              تصنيفات المنتجات
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              اختر تصنيفًا لعرض المنتجات التابعة له.
             </p>
           </div>
-          <Badge className="rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:bg-slate-800">
+          <span className="text-xs text-slate-500">
+            {numberFormatter.format(totalProducts)} منتج
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <Link
+            href={pageHref(query, status, undefined, 1)}
+            aria-current={!classification ? "page" : undefined}
+            className={`group rounded-xl border p-4 shadow-[var(--shadow-card)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 ${
+              !classification
+                ? "border-sky-300 bg-sky-50/70 ring-1 ring-sky-200"
+                : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="grid size-9 place-items-center rounded-lg bg-slate-100 text-slate-700">
+                <Boxes aria-hidden="true" className="size-4" />
+              </span>
+              <span className="text-xs text-slate-500">الكل</span>
+            </div>
+            <p className="mt-4 text-sm font-semibold text-slate-900">
+              جميع المنتجات
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              {numberFormatter.format(totalProducts)} منتج
+            </p>
+          </Link>
+          {categories.map(({ value, icon: Icon, tone }) => {
+            const stats = categoryCounts.get(value);
+            const selected = classification === value;
+            const toneClass = {
+              sky: "bg-sky-50 text-sky-700",
+              emerald: "bg-emerald-50 text-emerald-700",
+              violet: "bg-violet-50 text-violet-700",
+              slate: "bg-slate-100 text-slate-700",
+            }[tone];
+            return (
+              <Link
+                key={value}
+                href={pageHref(query, status, value, 1)}
+                aria-current={selected ? "page" : undefined}
+                className={`rounded-xl border p-4 shadow-[var(--shadow-card)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 ${
+                  selected
+                    ? "border-sky-300 bg-sky-50/70 ring-1 ring-sky-200"
+                    : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`grid size-9 place-items-center rounded-lg ${toneClass}`}
+                  >
+                    <Icon aria-hidden="true" className="size-4" />
+                  </span>
+                  <span className="text-xs tabular-nums text-slate-500">
+                    {numberFormatter.format(stats?.count ?? 0)}
+                  </span>
+                </div>
+                <p className="mt-4 truncate text-sm font-semibold text-slate-900">
+                  {PRODUCT_CLASSIFICATION_LABELS[value]}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {numberFormatter.format(stats?.quantity ?? 0)} وحدة بالمخزون
+                </p>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-card)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">
+              مخزون المنتجات
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              الكميات المتاحة وحدود التنبيه لكل منتج.
+            </p>
+          </div>
+          <Badge className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-600 hover:bg-slate-50">
             {numberFormatter.format(matchingCount)} صنف
           </Badge>
         </div>
 
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.06] px-5 py-4 sm:px-6">
-          <form method="get" action="/inventory" className="flex flex-wrap items-end gap-3">
-            {query && <input type="hidden" name="q" value={query} />}
-            <label className="grid gap-1.5 text-xs text-slate-400">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+          <form
+            method="get"
+            action="/inventory"
+            className="flex w-full flex-wrap items-end gap-3"
+          >
+            <label className="grid min-w-[220px] flex-1 gap-1.5 text-xs font-medium text-slate-600">
+              البحث عن منتج
+              <span className="relative">
+                <Search
+                  aria-hidden="true"
+                  className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+                />
+                <Input
+                  type="search"
+                  name="q"
+                  defaultValue={query}
+                  maxLength={100}
+                  placeholder="الاسم أو رمز SKU"
+                  className="h-10 border-slate-200 bg-white ps-9 text-sm placeholder:text-slate-400"
+                />
+              </span>
+            </label>
+            <label className="grid min-w-40 gap-1.5 text-xs font-medium text-slate-600">
+              تصنيف المنتج
+              <select
+                name="classification"
+                defaultValue={classification ?? "all"}
+                className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus-visible:border-sky-400 focus-visible:ring-2 focus-visible:ring-sky-400/20"
+              >
+                <option value="all">جميع التصنيفات</option>
+                {PRODUCT_CLASSIFICATIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {PRODUCT_CLASSIFICATION_LABELS[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid min-w-40 gap-1.5 text-xs font-medium text-slate-600">
               تصفية حسب الحالة
               <select
                 aria-label="تصفية الأصناف حسب حالة المخزون"
                 name="status"
                 defaultValue={status}
-                className="h-10 min-w-44 rounded-xl border border-white/[0.08] bg-slate-900 px-3 text-sm text-slate-100 outline-none transition focus-visible:border-sky-400/50 focus-visible:ring-2 focus-visible:ring-sky-400/20"
+                className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus-visible:border-sky-400 focus-visible:ring-2 focus-visible:ring-sky-400/20"
               >
-                <option value="all">كل الأصناف</option>
+                <option value="all">كل الحالات</option>
                 <option value="normal">متوفر</option>
                 <option value="low">مخزون منخفض</option>
                 <option value="out">نفد المخزون</option>
@@ -266,78 +442,67 @@ export default async function Home({
             <Button
               type="submit"
               variant="outline"
-              className="h-10 border-white/[0.08] bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
+              className="h-10 gap-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             >
+              <Search aria-hidden="true" className="size-4" />
               تطبيق
             </Button>
           </form>
-          {(query || status !== "all") && (
+          {(query || status !== "all" || classification) && (
             <Link
               href="/inventory"
-              className="inline-flex h-10 items-center rounded-lg px-3 text-sm text-sky-300 transition hover:bg-sky-400/10 hover:text-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50"
+              className="inline-flex h-9 items-center rounded-lg px-3 text-sm text-sky-700 transition hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50"
             >
-              مسح البحث والتصفية
+              مسح عوامل التصفية
             </Link>
           )}
         </div>
 
-        <Table className="min-w-[720px] text-start">
+        <Table className="min-w-[760px] text-start">
           <TableHeader>
-            <TableRow className="border-white/[0.06] hover:bg-transparent">
-              <TableHead className="h-12 px-5 text-start text-xs font-medium text-slate-400 sm:px-6">
-                الصنف
+            <TableRow className="border-slate-100 bg-slate-50/70 hover:bg-slate-50/70">
+              <TableHead className="h-11 px-5 text-start text-xs font-semibold text-slate-500 sm:px-6">
+                المنتج
               </TableHead>
-              <TableHead className="text-start text-xs font-medium text-slate-400">
-                رمز SKU
+              <TableHead className="text-start text-xs font-semibold text-slate-500">
+                التصنيف
               </TableHead>
-              <TableHead className="text-start text-xs font-medium text-slate-400">
-                الوحدة
+              <TableHead className="text-start text-xs font-semibold text-slate-500">
+                المتاح
               </TableHead>
-              <TableHead className="text-start text-xs font-medium text-slate-400">
-                تصنيف المنتج
+              <TableHead className="text-start text-xs font-semibold text-slate-500">
+                حد التنبيه
               </TableHead>
-              <TableHead className="text-start text-xs font-medium text-slate-400">
-                الكمية
+              <TableHead className="text-start text-xs font-semibold text-slate-500">
+                حالة المخزون
               </TableHead>
-              <TableHead className="text-start text-xs font-medium text-slate-400">
-                الحد الأدنى
-              </TableHead>
-              <TableHead className="pe-5 text-start text-xs font-medium text-slate-400 sm:pe-6">
-                الحالة
-              </TableHead>
-              <TableHead className="text-end text-xs font-medium text-slate-400">
+              <TableHead className="pe-5 text-end text-xs font-semibold text-slate-500 sm:pe-6">
                 إجراءات
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {products.length === 0 ? (
-              <TableRow className="border-white/[0.06] hover:bg-transparent">
-                <TableCell
-                  colSpan={8}
-                  className="h-44 px-6 text-center"
-                >
+              <TableRow className="border-slate-100 hover:bg-transparent">
+                <TableCell colSpan={6} className="h-48 px-6 text-center">
                   <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
-                    <PackageX
-                      aria-hidden="true"
-                      className="size-8 text-slate-500"
-                    />
-                    <p className="text-sm font-medium text-slate-200">
-                      {query || status !== "all"
+                    <PackageX aria-hidden="true" className="size-8 text-slate-400" />
+                    <p className="text-sm font-semibold text-slate-800">
+                      {query || status !== "all" || classification
                         ? "لا توجد أصناف تطابق البحث أو التصفية"
                         : "لا توجد أصناف في المخزون بعد"}
                     </p>
-                    <p className="text-xs leading-5 text-slate-400">
-                      {query || status !== "all"
+                    <p className="text-xs leading-5 text-slate-500">
+                      {query || status !== "all" || classification
                         ? "جرّب تغيير عبارة البحث أو حالة المخزون."
                         : "أضف صنفًا جديدًا للبدء في متابعة مخزونك."}
                     </p>
-                    {(query || status !== "all") && (
+                    {(query || status !== "all" || classification) && (
                       <Link
                         href="/inventory"
-                        className="mt-1 text-xs font-medium text-sky-300 hover:text-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50"
+                        className="mt-1 text-xs font-medium text-sky-700 hover:text-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50"
                       >
-                        مسح البحث والتصفية
+                        مسح عوامل التصفية
                       </Link>
                     )}
                   </div>
@@ -357,7 +522,7 @@ export default async function Home({
         </Table>
         <nav
           aria-label="التنقل بين صفحات الأصناف"
-          className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-4 text-xs text-slate-400 sm:px-6"
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-4 text-xs text-slate-500 sm:px-6"
         >
           <p aria-live="polite">
             عرض {numberFormatter.format(showingFrom)}–
@@ -371,10 +536,10 @@ export default async function Home({
             </span>
             {currentPage > 1 ? (
               <Link
-                href={pageHref(query, status, currentPage - 1)}
+                href={pageHref(query, status, classification, currentPage - 1)}
                 scroll={false}
                 aria-label="الصفحة السابقة"
-                className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/[0.08] px-3 text-slate-200 transition hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50"
+                className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50"
               >
                 <ChevronRight aria-hidden="true" className="size-4" />
                 السابق
@@ -382,7 +547,7 @@ export default async function Home({
             ) : (
               <span
                 aria-disabled="true"
-                className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/[0.05] px-3 text-slate-600"
+                className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-100 px-3 text-slate-400"
               >
                 <ChevronRight aria-hidden="true" className="size-4" />
                 السابق
@@ -390,10 +555,10 @@ export default async function Home({
             )}
             {currentPage < totalPages ? (
               <Link
-                href={pageHref(query, status, currentPage + 1)}
+                href={pageHref(query, status, classification, currentPage + 1)}
                 scroll={false}
                 aria-label="الصفحة التالية"
-                className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/[0.08] px-3 text-slate-200 transition hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50"
+                className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50"
               >
                 التالي
                 <ChevronLeft aria-hidden="true" className="size-4" />
@@ -401,7 +566,7 @@ export default async function Home({
             ) : (
               <span
                 aria-disabled="true"
-                className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/[0.05] px-3 text-slate-600"
+                className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-100 px-3 text-slate-400"
               >
                 التالي
                 <ChevronLeft aria-hidden="true" className="size-4" />
@@ -410,7 +575,9 @@ export default async function Home({
           </div>
         </nav>
       </section>
-      <RecentMovementsCard />
+      <div id="recent-movements" className="scroll-mt-6">
+        <RecentMovementsCard />
+      </div>
     </main>
   );
 }
@@ -428,44 +595,57 @@ function ProductTableRow({
   const status = {
     normal: {
       label: "متوفر",
-      className: "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
+      className: "border-emerald-200 bg-emerald-50 text-emerald-700",
     },
     low: {
       label: "مخزون منخفض",
-      className: "border-amber-400/20 bg-amber-400/10 text-amber-300",
+      className: "border-amber-200 bg-amber-50 text-amber-800",
     },
     out: {
       label: "نفد المخزون",
-      className: "border-rose-400/20 bg-rose-400/10 text-rose-300",
+      className: "border-rose-200 bg-rose-50 text-rose-700",
     },
   }[productStatus];
 
   return (
-    <TableRow className="border-white/[0.05] text-slate-300 hover:bg-white/[0.025]">
-      <TableCell className="px-5 py-4 sm:px-6">
-        <span className="font-medium text-slate-100">{product.name}</span>
+    <TableRow className="border-slate-100 text-slate-700 transition-colors hover:bg-slate-50/80">
+      <TableCell className="px-5 py-3.5 sm:px-6">
+        <div className="min-w-[180px]">
+          <p className="font-semibold text-slate-900">{product.name}</p>
+          <p className="mt-1 font-mono text-[11px] text-slate-500" dir="ltr">
+            {product.sku}
+          </p>
+        </div>
       </TableCell>
-      <TableCell className="font-mono text-xs text-slate-400" dir="ltr">
-        {product.sku}
+      <TableCell>
+        <span className="inline-flex rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-600">
+          {PRODUCT_CLASSIFICATION_LABELS[product.classification]}
+        </span>
       </TableCell>
-      <TableCell className="text-slate-400">{product.unit}</TableCell>
-      <TableCell className="text-slate-400">
-        {PRODUCT_CLASSIFICATION_LABELS[product.classification]}
+      <TableCell>
+        <span className={`font-semibold tabular-nums ${
+          productStatus === "out"
+            ? "text-rose-700"
+            : productStatus === "low"
+              ? "text-amber-800"
+              : "text-slate-900"
+        }`}>
+          {numberFormatter.format(product.quantity)}
+        </span>
+        <span className="ms-1 text-xs text-slate-500">{product.unit}</span>
       </TableCell>
-      <TableCell className="font-medium tabular-nums text-slate-200">
-        {numberFormatter.format(product.quantity)}
-      </TableCell>
-      <TableCell className="tabular-nums text-slate-400">
+      <TableCell className="tabular-nums text-slate-600">
         {numberFormatter.format(product.minQuantity)}
+        <span className="ms-1 text-xs text-slate-500">{product.unit}</span>
       </TableCell>
-      <TableCell className="pe-5 sm:pe-6">
+      <TableCell>
         <Badge
-          className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${status.className}`}
+          className={`rounded-full border px-2.5 py-1 text-[11px] font-medium hover:bg-inherit ${status.className}`}
         >
           {status.label}
         </Badge>
       </TableCell>
-      <TableCell className="text-end">
+      <TableCell className="pe-5 text-end sm:pe-6">
         <ProductActions
           product={{
             id: product.id,

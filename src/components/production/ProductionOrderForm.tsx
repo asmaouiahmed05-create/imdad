@@ -11,6 +11,10 @@ import {
   updateProductionOrder,
 } from "@/app/production/orders/actions";
 import { calculateMaterialRequirements } from "@/lib/production-orders";
+import {
+  ProductionMaterialRequirements,
+  type ProductionMaterialLine,
+} from "@/components/production/ProductionMaterialRequirements";
 
 type BomOption = {
   id: string;
@@ -28,10 +32,6 @@ type BomOption = {
     availableQuantity: number;
   }[];
 };
-
-const quantityFormatter = new Intl.NumberFormat("ar-DZ", {
-  maximumFractionDigits: 6,
-});
 
 export function ProductionOrderForm({
   boms,
@@ -70,6 +70,24 @@ export function ProductionOrderForm({
         : null,
     [selectedBom, quantity],
   );
+  const requirementLines = useMemo<ProductionMaterialLine[]>(() => {
+    if (!selectedBom || !requirements?.ok) return [];
+    const availableByProduct = new Map(
+      selectedBom.components.map((component) => [
+        component.materialProductId,
+        component.availableQuantity,
+      ]),
+    );
+    return requirements.requirements.map((requirement) => ({
+      materialProductId: requirement.materialProductId,
+      materialName: requirement.materialName,
+      materialSku: requirement.materialSku,
+      unit: requirement.unit,
+      requiredQuantity: requirement.requiredQuantity,
+      availableQuantity:
+        availableByProduct.get(requirement.materialProductId) ?? 0,
+    }));
+  }, [requirements, selectedBom]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -99,7 +117,7 @@ export function ProductionOrderForm({
         <input type="hidden" name="orderId" value={initialOrder.id} />
       )}
       {boms.length === 0 ? (
-        <p className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3 text-sm leading-6 text-amber-200">
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
           لا توجد مراجعة قائمة مواد معتمدة. أنشئ قائمة مواد واعتمدها أولًا.
         </p>
       ) : (
@@ -112,7 +130,7 @@ export function ProductionOrderForm({
               value={bomId}
               onChange={(event) => setBomId(event.target.value)}
               required
-              className="h-10 w-full rounded-lg border border-white/[0.12] bg-slate-950 px-3 text-sm text-slate-100"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus-visible:border-sky-400 focus-visible:ring-2 focus-visible:ring-sky-400/20"
             >
               {boms.map((bom) => (
                 <option key={bom.id} value={bom.id}>
@@ -122,7 +140,7 @@ export function ProductionOrderForm({
               ))}
             </select>
             {selectedBom && (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 الوحدة الناتجة: {selectedBom.finishedProductUnit}
               </p>
             )}
@@ -145,54 +163,10 @@ export function ProductionOrderForm({
           </div>
 
           {selectedBom && requirements?.ok && (
-            <section className="space-y-3 rounded-xl border border-white/[0.07] bg-slate-950/60 p-4">
-              <div>
-                <h2 className="font-medium text-white">احتياجات المواد</h2>
-                <p className="mt-1 text-xs leading-5 text-slate-400">
-                  معاينة محسوبة من المراجعة المختارة؛ يعيد الخادم التحقق من
-                  الكميات المتاحة عند بدء الإنتاج.
-                </p>
-              </div>
-              <ul className="space-y-2">
-                {requirements.requirements.map((requirement) => {
-                  const component = selectedBom.components.find(
-                    (item) =>
-                      item.materialProductId ===
-                      requirement.materialProductId,
-                  );
-                  const available = component?.availableQuantity ?? 0;
-                  const sufficient = available >= requirement.requiredQuantity;
-                  return (
-                    <li
-                      key={requirement.materialProductId}
-                      className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2 text-sm"
-                    >
-                      <span className="text-slate-200">
-                        {requirement.materialName}
-                        <span className="ms-2 font-mono text-xs text-slate-500">
-                          {requirement.materialSku}
-                        </span>
-                      </span>
-                      <span
-                        className={
-                          sufficient ? "text-emerald-300" : "text-rose-300"
-                        }
-                      >
-                        مطلوب{" "}
-                        {quantityFormatter.format(
-                          requirement.requiredQuantity,
-                        )}{" "}
-                        {requirement.unit} · متوفر{" "}
-                        {quantityFormatter.format(available)}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+            <ProductionMaterialRequirements items={requirementLines} />
           )}
           {quantity && requirements && !requirements.ok && (
-            <p role="alert" className="text-sm text-rose-300">
+            <p role="alert" className="text-sm text-rose-700">
               {requirements.error}
             </p>
           )}
@@ -226,14 +200,14 @@ export function ProductionOrderForm({
                 rows={3}
                 maxLength={2000}
                 defaultValue={initialOrder?.notes}
-                className="w-full rounded-lg border border-white/[0.12] bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus-visible:border-sky-400 focus-visible:ring-2 focus-visible:ring-sky-400/20"
               />
             </div>
           </div>
         </>
       )}
 
-      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+      {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"

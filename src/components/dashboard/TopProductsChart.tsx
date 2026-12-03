@@ -22,17 +22,17 @@ type TopProductsChartProps = {
 
 export function TopProductsChart({ data }: TopProductsChartProps) {
   return (
-    <Card className="min-w-0 rounded-2xl border-white/[0.07] bg-slate-900/75 py-5 text-slate-100 shadow-xl shadow-black/10">
+    <Card className="min-w-0 rounded-2xl border-slate-200 bg-white py-5 text-slate-900 shadow-[var(--shadow-card)]">
       <CardHeader className="flex-row items-start justify-between gap-4 space-y-0 px-5 sm:px-6">
         <div>
-          <CardTitle className="text-sm font-semibold text-white">
+          <CardTitle className="text-sm font-semibold text-slate-900">
             أعلى الأصناف كمية
           </CardTitle>
           <CardDescription className="mt-1 text-xs text-slate-500">
             الأصناف مرتبة حسب الكمية المتاحة
           </CardDescription>
         </div>
-        <span className="rounded-lg border border-white/[0.07] bg-slate-800/80 px-2.5 py-1 text-xs text-slate-400">
+        <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-600">
           أعلى {numberFormatter.format(data.length)}
         </span>
       </CardHeader>
@@ -51,7 +51,7 @@ export function TopProductsChart({ data }: TopProductsChartProps) {
               >
                 <CartesianGrid
                   horizontal={false}
-                  stroke="rgba(148,163,184,0.11)"
+                  stroke="rgba(100,116,139,0.14)"
                   strokeDasharray="4 5"
                 />
                 <XAxis
@@ -69,7 +69,7 @@ export function TopProductsChart({ data }: TopProductsChartProps) {
                   dataKey="name"
                   orientation="right"
                   width={100}
-                  tick={{ fill: "#cbd5e1", fontSize: 11 }}
+                  tick={{ fill: "#334155", fontSize: 11 }}
                   tickFormatter={(value: string) =>
                     value.length > 13 ? `${value.slice(0, 12)}…` : value
                   }
@@ -77,7 +77,7 @@ export function TopProductsChart({ data }: TopProductsChartProps) {
                   axisLine={false}
                 />
                 <Tooltip
-                  cursor={{ fill: "rgba(148,163,184,0.06)" }}
+                  cursor={{ fill: "rgba(100,116,139,0.06)" }}
                   formatter={(value) => [
                     numberFormatter.format(Number(value)),
                     "الكمية",
@@ -85,17 +85,17 @@ export function TopProductsChart({ data }: TopProductsChartProps) {
                   labelFormatter={(label) => String(label)}
                   contentStyle={{
                     direction: "rtl",
-                    backgroundColor: "#0f172a",
-                    border: "1px solid rgba(148,163,184,0.18)",
+                    backgroundColor: "#ffffff",
+                    border: "1px solid #e2e8f0",
                     borderRadius: "12px",
-                    color: "#e2e8f0",
+                    color: "#334155",
                     fontSize: "12px",
                   }}
                 />
                 <Bar
                   dataKey="quantity"
                   name="الكمية"
-                  fill="#60a5fa"
+                  fill="#3b82f6"
                   radius={[6, 6, 6, 6]}
                   maxBarSize={24}
                   isAnimationActive={false}
@@ -104,7 +104,7 @@ export function TopProductsChart({ data }: TopProductsChartProps) {
             </ResponsiveContainer>
           </div>
         ) : (
-          <div className="flex h-[260px] items-center justify-center rounded-xl border border-dashed border-slate-700 text-xs text-slate-500">
+          <div className="flex h-[260px] items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-500">
             لا توجد أصناف لعرضها
           </div>
         )}

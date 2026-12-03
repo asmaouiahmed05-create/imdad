@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Factory, Plus } from "lucide-react";
+import { Factory, Plus, Radar } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,8 +19,8 @@ import { prisma } from "@/lib/db";
 import { ImportExportPanel } from "@/components/data-transfer/ImportExportPanel";
 import {
   isProductionOrderStatus,
-  PRODUCTION_ORDER_STATUS_CLASSES,
   PRODUCTION_ORDER_STATUS_LABELS,
+  PRODUCTION_ORDER_STATUS_LIGHT_CLASSES,
 } from "@/lib/production-orders";
 
 type SearchParams = Promise<{
@@ -93,11 +93,11 @@ export default async function ProductionPage({
     <main className="mx-auto w-full max-w-[1600px] space-y-6 p-4 sm:p-6 lg:p-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-sky-300">
+          <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-sky-700">
             التصنيع
           </p>
-          <h1 className="text-2xl font-semibold text-white">لوحة الإنتاج</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <h1 className="text-2xl font-semibold text-slate-950">أوامر الإنتاج</h1>
+          <p className="mt-2 text-sm text-slate-600">
             أوامر الإنتاج المسجلة، مرتبطة بمراجعات قوائم المواد والمخزون.
           </p>
         </div>
@@ -109,6 +109,13 @@ export default async function ProductionPage({
               ...(status ? { status } : {}),
             }}
           />
+          <Button
+            variant="outline"
+            render={<Link href="/production/planning" />}
+          >
+            <Radar aria-hidden="true" />
+            تخطيط الإنتاج
+          </Button>
           <Button variant="outline" render={<Link href="/production/boms" />}>
             قوائم المواد
           </Button>
@@ -131,26 +138,26 @@ export default async function ProductionPage({
         <StatCard label="مكتمل" value={numberFormatter.format(completed)} icon={Factory} accent="emerald" />
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-white/[0.07] bg-slate-900/75">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <form
           method="get"
-          className="flex flex-wrap items-end gap-3 border-b border-white/[0.06] p-4"
+          className="flex flex-wrap items-end gap-3 border-b border-slate-200 p-4"
         >
-          <label className="grid min-w-56 flex-1 gap-1.5 text-xs text-slate-400">
+          <label className="grid min-w-56 flex-1 gap-1.5 text-xs text-slate-600">
             ابحث برقم الأمر أو المنتج
             <Input
               name="q"
               defaultValue={query}
               maxLength={100}
-              className="h-10 border-white/[0.08] bg-slate-950"
+              className="h-10 border-slate-200 bg-white text-slate-900"
             />
           </label>
-          <label className="grid min-w-44 gap-1.5 text-xs text-slate-400">
+          <label className="grid min-w-44 gap-1.5 text-xs text-slate-600">
             الحالة
             <select
               name="status"
               defaultValue={status ?? ""}
-              className="h-10 rounded-lg border border-white/[0.12] bg-slate-950 px-3 text-sm text-slate-100"
+              className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
             >
               <option value="">كل الحالات</option>
               {Object.entries(PRODUCTION_ORDER_STATUS_LABELS).map(
@@ -169,7 +176,7 @@ export default async function ProductionPage({
 
         <Table className="min-w-[760px]">
           <TableHeader>
-            <TableRow className="border-white/[0.06] hover:bg-transparent">
+            <TableRow className="border-slate-200 bg-slate-50 hover:bg-slate-50">
               <TableHead>رقم الأمر</TableHead>
               <TableHead>المنتج النهائي</TableHead>
               <TableHead>مراجعة القائمة</TableHead>
@@ -182,17 +189,17 @@ export default async function ProductionPage({
           <TableBody>
             {orders.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="h-36 text-center text-slate-400">
+                <TableCell colSpan={7} className="h-36 text-center text-slate-500">
                   لا توجد أوامر إنتاج مطابقة.
                 </TableCell>
               </TableRow>
             ) : (
               orders.map((order) => (
-                <TableRow key={order.id} className="border-white/[0.05]">
+                <TableRow key={order.id} className="border-slate-100">
                   <TableCell className="font-mono text-xs" dir="ltr">
                     {order.orderNumber}
                   </TableCell>
-                  <TableCell className="font-medium text-white">
+                  <TableCell className="font-medium text-slate-900">
                     {order.bom.finishedProductName}
                   </TableCell>
                   <TableCell>مراجعة {order.bom.revision}</TableCell>
@@ -202,12 +209,12 @@ export default async function ProductionPage({
                   <TableCell>
                     <Badge
                       variant="outline"
-                      className={PRODUCTION_ORDER_STATUS_CLASSES[order.status]}
+                      className={PRODUCTION_ORDER_STATUS_LIGHT_CLASSES[order.status]}
                     >
                       {PRODUCTION_ORDER_STATUS_LABELS[order.status]}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-slate-400">
+                  <TableCell className="text-slate-600">
                     {dateFormatter.format(order.createdAt)}
                   </TableCell>
                   <TableCell className="text-end">
@@ -227,7 +234,7 @@ export default async function ProductionPage({
           </TableBody>
         </Table>
         {orders.length === 100 && (
-          <p className="border-t border-white/[0.06] px-4 py-3 text-xs text-slate-400">
+          <p className="border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
             تُعرض أحدث 100 نتيجة كحد أقصى؛ استخدم البحث والحالة لتضييق النتائج.
           </p>
         )}
