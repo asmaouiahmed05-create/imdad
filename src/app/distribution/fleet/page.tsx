@@ -29,10 +29,10 @@ export default async function DistributionFleetPage() {
     <main className="mx-auto w-full max-w-[1400px] space-y-6 p-4 sm:p-6 lg:p-8">
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link href="/distribution" className="mb-4 inline-flex text-sm text-slate-400 hover:text-white">← لوحة التوزيع</Link>
-          <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-sky-300">التوزيع</p>
-          <h1 className="text-xl font-semibold text-white sm:text-2xl">السائقون والمركبات</h1>
-          <p className="mt-2 text-sm text-slate-400">إدارة أساسية لسعة التوقفات والتوفر قبل تخطيط مسارات التوصيل.</p>
+          <Link href="/distribution" className="mb-4 inline-flex text-sm text-slate-600 hover:text-slate-950">← لوحة التوزيع</Link>
+          <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-sky-700">التوزيع</p>
+          <h1 className="text-xl font-semibold text-slate-950 sm:text-2xl">السائقون والمركبات</h1>
+          <p className="mt-2 text-sm text-slate-600">إدارة أساسية لسعة التوقفات والتوفر قبل تخطيط مسارات التوصيل.</p>
         </div>
         <ImportExportPanel dataset="fleet" />
       </section>

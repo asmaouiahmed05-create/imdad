@@ -19,10 +19,17 @@ registerHooks({
 });
 
 test("data-transfer exports and imports preserve branded files", async (t) => {
+  let deliveryRunWhere;
   const prisma = {
     product: {
       findMany: async () => [],
       findUnique: async () => null,
+    },
+    deliveryRun: {
+      findMany: async ({ where }) => {
+        deliveryRunWhere = where;
+        return [];
+      },
     },
   };
   t.mock.module("@/lib/authz", {
@@ -76,6 +83,16 @@ test("data-transfer exports and imports preserve branded files", async (t) => {
   const docx = await JSZip.loadAsync(await docxResponse.arrayBuffer());
   const document = await docx.file("word/document.xml")?.async("string");
   assert.match(document ?? "", /PROgestic/u);
+
+  const deliveryRunsResponse = await get(
+    "?dataset=delivery-runs&region=Alger&status=PLANNED",
+  );
+  assert.equal(deliveryRunsResponse.status, 200);
+  assert.deepEqual(deliveryRunWhere.region, {
+    equals: "Alger",
+    mode: "insensitive",
+  });
+  assert.equal(deliveryRunWhere.status, "PLANNED");
 
   const dataSheet = template.getWorksheet("البيانات");
   assert.ok(dataSheet);

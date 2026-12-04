@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import {
   DELIVERY_PRIORITY_LABELS,
   DELIVERY_RUN_STATUS_LABELS,
-  DELIVERY_SHIPMENT_STATUS_CLASSES,
+  DELIVERY_SHIPMENT_STATUS_LIGHT_CLASSES,
   DELIVERY_SHIPMENT_STATUS_LABELS,
   type DeliveryPriority,
   type DeliveryRunStatus,
@@ -38,7 +38,7 @@ type Run = {
     address: string;
     region: string;
     expectedDeliveryAt: Date;
-    order: { orderNumber: string };
+    order: { id: string; orderNumber: string };
   }[];
 };
 
@@ -48,7 +48,7 @@ type EligibleShipment = {
   customerName: string;
   address: string;
   expectedDeliveryAt: Date;
-  order: { orderNumber: string };
+  order: { id: string; orderNumber: string };
 };
 
 const dateFormatter = new Intl.DateTimeFormat("ar-DZ", {
@@ -60,6 +60,12 @@ const dateTimeFormatter = new Intl.DateTimeFormat("ar-DZ", {
   timeStyle: "short",
   timeZone: "Africa/Algiers",
 });
+const runStatusClasses: Record<DeliveryRunStatus, string> = {
+  PLANNED: "border-sky-200 bg-sky-50 text-sky-800",
+  DISPATCHED: "border-amber-200 bg-amber-50 text-amber-800",
+  COMPLETED: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  CANCELLED: "border-slate-200 bg-slate-100 text-slate-600",
+};
 
 export function DeliveryRunDetail({
   run: deliveryRun,
@@ -106,20 +112,20 @@ export function DeliveryRunDetail({
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6 lg:p-8">
-      <Link href="/distribution/runs" className="text-sm text-slate-400 hover:text-white">← مسارات التوصيل</Link>
-      <section className="space-y-5 rounded-2xl border border-white/[0.07] bg-slate-900/75 p-5 sm:p-7">
+      <Link href="/distribution/runs" className="text-sm text-slate-600 hover:text-slate-950">← مسارات التوصيل</Link>
+      <section className="space-y-5 rounded-2xl border border-slate-200 bg-white shadow-sm p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div><p className="mb-2 text-xs font-semibold tracking-[0.16em] text-sky-300">مسار توزيع</p><h1 className="font-mono text-xl font-semibold text-white" dir="ltr">{deliveryRun.runNumber}</h1></div>
-          <span className="rounded-full border border-sky-400/20 bg-sky-400/[0.06] px-3 py-1 text-xs text-sky-200">{DELIVERY_RUN_STATUS_LABELS[deliveryRun.status]}</span>
+          <div><p className="mb-2 text-xs font-semibold tracking-[0.16em] text-sky-700">مسار توزيع</p><h1 className="font-mono text-xl font-semibold text-slate-950" dir="ltr">{deliveryRun.runNumber}</h1></div>
+          <span className={`rounded-full border px-3 py-1 text-xs ${runStatusClasses[deliveryRun.status]}`}>{DELIVERY_RUN_STATUS_LABELS[deliveryRun.status]}</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-white/[0.06] bg-slate-950/60 p-4"><p className="text-xs text-slate-400">المنطقة / الموعد</p><p className="mt-2 text-sm text-white">{deliveryRun.region}</p><p className="mt-1 text-xs text-slate-400">{dateFormatter.format(deliveryRun.scheduledAt)}</p></div>
-          <div className="rounded-xl border border-white/[0.06] bg-slate-950/60 p-4"><p className="text-xs text-slate-400">الأولوية</p><p className="mt-2 text-sm text-white">{DELIVERY_PRIORITY_LABELS[deliveryRun.priority]}</p></div>
-          <div className="rounded-xl border border-white/[0.06] bg-slate-950/60 p-4"><p className="text-xs text-slate-400">السائق</p><p className="mt-2 text-sm text-white">{deliveryRun.driver.name}</p><p className="mt-1 text-xs text-slate-400" dir="ltr">{deliveryRun.driver.phone}</p></div>
-          <div className="rounded-xl border border-white/[0.06] bg-slate-950/60 p-4"><p className="text-xs text-slate-400">المركبة / سعة التوقفات</p><p className="mt-2 text-sm text-white">{deliveryRun.vehicle.label} · {deliveryRun.vehicle.plate}</p><p className="mt-1 text-xs text-slate-400">{deliveryRun.vehicle.maxStops} توقفات</p></div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-xs text-slate-600">المنطقة / الموعد</p><p className="mt-2 text-sm text-slate-950">{deliveryRun.region}</p><p className="mt-1 text-xs text-slate-600">{dateFormatter.format(deliveryRun.scheduledAt)}</p></div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-xs text-slate-600">الأولوية</p><p className="mt-2 text-sm text-slate-950">{DELIVERY_PRIORITY_LABELS[deliveryRun.priority]}</p></div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-xs text-slate-600">السائق</p><p className="mt-2 text-sm text-slate-950">{deliveryRun.driver.name}</p><p className="mt-1 text-xs text-slate-600" dir="ltr">{deliveryRun.driver.phone}</p></div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-xs text-slate-600">المركبة / سعة التوقفات</p><p className="mt-2 text-sm text-slate-950">{deliveryRun.vehicle.label} · {deliveryRun.vehicle.plate}</p><p className="mt-1 text-xs text-slate-600">{deliveryRun.vehicle.maxStops} توقفات</p></div>
         </div>
-        {deliveryRun.dispatchedAt && <p className="text-sm text-slate-300">أُرسل {dateTimeFormatter.format(deliveryRun.dispatchedAt)}</p>}
-        {deliveryRun.completedAt && <p className="text-sm text-emerald-300">اكتمل {dateTimeFormatter.format(deliveryRun.completedAt)}</p>}
+        {deliveryRun.dispatchedAt && <p className="text-sm text-slate-700">أُرسل {dateTimeFormatter.format(deliveryRun.dispatchedAt)}</p>}
+        {deliveryRun.completedAt && <p className="text-sm text-emerald-700">اكتمل {dateTimeFormatter.format(deliveryRun.completedAt)}</p>}
         <div className="flex flex-wrap gap-2">
           {canManage && deliveryRun.status === "PLANNED" && (
             <>
@@ -129,25 +135,25 @@ export function DeliveryRunDetail({
           )}
           {canManage && deliveryRun.status === "PLANNED" && <Button variant="outline" render={<Link href="/distribution/deliveries?status=READY_FOR_DISPATCH" />}>فتح سجل الشحنات الجاهزة (للاستعراض فقط)</Button>}
         </div>
-        {error && <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[0.06] px-3 py-2 text-sm text-rose-200">{error}</p>}
-        {message && <p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[0.06] px-3 py-2 text-sm text-emerald-200">{message}</p>}
+        {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
+        {message && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</p>}
       </section>
       {canManage && deliveryRun.status === "PLANNED" && (
-        <section className="space-y-4 rounded-2xl border border-white/[0.07] bg-slate-900/75 p-5">
+        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white shadow-sm p-5">
           <div>
-            <h2 className="font-semibold text-white">إضافة شحنات جاهزة إلى المسار</h2>
-            <p className="mt-1 text-sm text-slate-400">
+            <h2 className="font-semibold text-slate-950">إضافة شحنات جاهزة إلى المسار</h2>
+            <p className="mt-1 text-sm text-slate-600">
               اختر شحنة واحدة أو أكثر. ستُسند الشحنات المطابقة لمنطقة المسار
               وتاريخه فقط؛ المتبقي {remainingStops} من {deliveryRun.vehicle.maxStops} توقفات.
             </p>
           </div>
           {remainingStops <= 0 ? (
-            <p className="text-sm text-amber-200">
+            <p className="text-sm text-amber-800">
               اكتملت سعة هذا المسار ({deliveryRun.vehicle.maxStops} توقفات).
             </p>
           ) : eligibleShipments.length === 0 ? (
             <div className="space-y-3">
-              <p className="text-sm leading-6 text-slate-300">
+              <p className="text-sm leading-6 text-slate-700">
                 لا توجد شحنات جاهزة غير مسندة تطابق هذا المسار. إذا كانت
                 الشحنة قيد التجهيز، افتح سجل الشحنات وأكّد جاهزيتها. وإلا
                 فأنشئها من طلب مكتمل ثم جهّزها؛ يجب أن تطابق المنطقة والتاريخ
@@ -183,7 +189,7 @@ export function DeliveryRunDetail({
                 );
               }}
             >
-              <ul className="divide-y divide-white/[0.05] rounded-xl border border-white/[0.06]">
+              <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                 {eligibleShipments.map((shipment) => {
                   const selected = selectedShipmentIds.has(shipment.id);
                   const checkboxId = `shipment-${shipment.id}`;
@@ -216,19 +222,26 @@ export function DeliveryRunDetail({
                         />
                         <div>
                           <label htmlFor={checkboxId} className="cursor-pointer">
-                            <span className="font-mono text-sm text-sky-300" dir="ltr">
+                            <span className="font-mono text-sm text-sky-700" dir="ltr">
                               {shipment.reference}
                             </span>
-                            <span className="mt-1 block text-sm text-slate-200">
+                            <span className="mt-1 block text-sm text-slate-800">
                               {shipment.customerName} · {shipment.address}
                             </span>
-                            <span className="mt-1 block text-xs text-slate-400">
-                              {shipment.order.orderNumber} · موعد {dateFormatter.format(shipment.expectedDeliveryAt)}
+                            <span className="mt-1 block text-xs text-slate-600">
+                              {shipment.order.orderNumber} · موعد{" "}
+                              {dateFormatter.format(shipment.expectedDeliveryAt)}
                             </span>
                           </label>
                           <Link
+                            href={`/sales/orders/${shipment.order.id}`}
+                            className="mt-2 inline-flex text-xs text-sky-700 hover:underline"
+                          >
+                            فتح طلب العميل
+                          </Link>
+                          <Link
                             href={`/distribution/deliveries/${shipment.id}`}
-                            className="mt-2 inline-flex text-xs text-sky-300 hover:underline"
+                            className="mt-2 inline-flex text-xs text-sky-700 hover:underline"
                           >
                             تفاصيل الشحنة
                           </Link>
@@ -247,13 +260,13 @@ export function DeliveryRunDetail({
           )}
         </section>
       )}
-      <section className="overflow-hidden rounded-2xl border border-white/[0.07] bg-slate-900/75">
-        <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-4"><div><h2 className="font-semibold text-white">توقفات المسار</h2><p className="mt-1 text-xs text-slate-400">{deliveryRun.shipments.length} / {deliveryRun.vehicle.maxStops} توقفات مخططة</p></div><Link href="/distribution/deliveries" className="text-sm text-sky-300 hover:underline">الشحنات</Link></div>
-        {deliveryRun.shipments.length === 0 ? <p className="p-6 text-center text-sm text-slate-400">لا توجد شحنات مسندة. افتح شحنة جاهزة في منطقة {deliveryRun.region} لإسنادها.</p> : (
-          <ul className="divide-y divide-white/[0.05]">{deliveryRun.shipments.map((shipment) => (
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4"><div><h2 className="font-semibold text-slate-950">توقفات المسار</h2><p className="mt-1 text-xs text-slate-600">{deliveryRun.shipments.length} / {deliveryRun.vehicle.maxStops} توقفات مخططة</p></div><Link href="/distribution/deliveries" className="text-sm text-sky-700 hover:underline">الشحنات</Link></div>
+        {deliveryRun.shipments.length === 0 ? <p className="p-6 text-center text-sm text-slate-600">لا توجد شحنات مسندة. افتح شحنة جاهزة في منطقة {deliveryRun.region} لإسنادها.</p> : (
+          <ul className="divide-y divide-slate-100">{deliveryRun.shipments.map((shipment) => (
             <li key={shipment.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-              <div><Link href={`/distribution/deliveries/${shipment.id}`} className="font-mono text-sm text-sky-300 hover:underline" dir="ltr">{shipment.reference}</Link><p className="mt-1 text-sm text-white">{shipment.customerName} · {shipment.address}</p><p className="mt-1 text-xs text-slate-400">{shipment.order.orderNumber} · موعد {dateFormatter.format(shipment.expectedDeliveryAt)}</p></div>
-              <span className={`rounded-full border px-3 py-1 text-xs ${DELIVERY_SHIPMENT_STATUS_CLASSES[shipment.status]}`}>{DELIVERY_SHIPMENT_STATUS_LABELS[shipment.status]}</span>
+              <div><Link href={`/distribution/deliveries/${shipment.id}`} className="font-mono text-sm text-sky-700 hover:underline" dir="ltr">{shipment.reference}</Link><p className="mt-1 text-sm text-slate-950">{shipment.customerName} · {shipment.address}</p><p className="mt-1 text-xs text-slate-600"><Link href={`/sales/orders/${shipment.order.id}`} className="text-sky-700 hover:underline">{shipment.order.orderNumber}</Link> · موعد {dateFormatter.format(shipment.expectedDeliveryAt)}</p></div>
+              <span className={`rounded-full border px-3 py-1 text-xs ${DELIVERY_SHIPMENT_STATUS_LIGHT_CLASSES[shipment.status]}`}>{DELIVERY_SHIPMENT_STATUS_LABELS[shipment.status]}</span>
             </li>
           ))}</ul>
         )}

@@ -15,7 +15,7 @@ import { prisma } from "@/lib/db";
 import { getAuthenticatedPrincipal } from "@/lib/authz";
 import { hasPermission } from "@/lib/authorization";
 import {
-  DELIVERY_SHIPMENT_STATUS_CLASSES,
+  DELIVERY_SHIPMENT_STATUS_LIGHT_CLASSES,
   DELIVERY_SHIPMENT_STATUS_LABELS,
   type DeliveryShipmentStatus,
 } from "@/lib/delivery-state";
@@ -51,6 +51,7 @@ export default async function DistributionPage() {
     totalShipments,
     delayedShipments,
     recentShipments,
+    activeRuns,
     completedShipments,
     recentDelivered,
     regionGroups,
@@ -87,6 +88,21 @@ export default async function DistributionPage() {
       },
       orderBy: [{ expectedDeliveryAt: "asc" }, { updatedAt: "desc" }],
       take: 8,
+    }),
+    prisma.deliveryRun.findMany({
+      where: { status: { in: ["PLANNED", "DISPATCHED"] } },
+      select: {
+        id: true,
+        runNumber: true,
+        region: true,
+        scheduledAt: true,
+        status: true,
+        driver: { select: { name: true } },
+        vehicle: { select: { label: true, plate: true, maxStops: true } },
+        _count: { select: { shipments: true } },
+      },
+      orderBy: [{ scheduledAt: "asc" }, { createdAt: "desc" }],
+      take: 6,
     }),
     prisma.deliveryShipment.findMany({
       where: { status: "DELIVERED", deliveredAt: { not: null } },
@@ -187,13 +203,13 @@ export default async function DistributionPage() {
     <main className="mx-auto w-full max-w-[1600px] space-y-6 p-4 sm:p-6 lg:p-8">
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-sky-300">
+          <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-sky-700">
             التوزيع
           </p>
-          <h1 className="text-xl font-semibold text-white sm:text-2xl">
-            لوحة التوزيع والتوصيل
+          <h1 className="text-2xl font-semibold text-slate-950">
+            مركز إدارة التوزيع
           </h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-slate-600">
             متابعة الشحنات المنشأة من طلبات العملاء المكتملة، وتخطيط وإدارة
             عمليات التسليم.
           </p>
@@ -226,59 +242,125 @@ export default async function DistributionPage() {
         <StatCard label="التسليم في الموعد" value={`${numberFormatter.format(onTimeRate)}%`} icon={CheckCircle2} accent="blue" />
       </section>
 
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+          <div>
+            <h2 className="font-semibold text-slate-950">المسارات النشطة والقادمة</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              المسارات المخططة وقيد التنفيذ، مع استخدام سعة المركبة.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/distribution/runs" />}
+          >
+            كل المسارات
+          </Button>
+        </div>
+        {activeRuns.length === 0 ? (
+          <p className="px-5 py-8 text-center text-sm text-slate-500">
+            لا توجد مسارات مخططة أو قيد التنفيذ.
+          </p>
+        ) : (
+          <ul className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">
+            {activeRuns.map((run) => (
+              <li
+                key={run.id}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <Link
+                      href={`/distribution/runs/${run.id}`}
+                      className="font-mono text-sm font-semibold text-sky-800 hover:underline"
+                      dir="ltr"
+                    >
+                      {run.runNumber}
+                    </Link>
+                    <p className="mt-1 text-sm text-slate-700">
+                      {run.region} · {dateFormatter.format(run.scheduledAt)}
+                    </p>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className={
+                      run.status === "DISPATCHED"
+                        ? "border-amber-200 bg-amber-50 text-amber-800"
+                        : "border-sky-200 bg-sky-50 text-sky-800"
+                    }
+                  >
+                    {run.status === "DISPATCHED" ? "قيد التنفيذ" : "مخطط"}
+                  </Badge>
+                </div>
+                <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-slate-600">
+                  <span>
+                    {run.driver.name} · {run.vehicle.label} ({run.vehicle.plate})
+                  </span>
+                  <span className="tabular-nums">
+                    {numberFormatter.format(run._count.shipments)} /{" "}
+                    {numberFormatter.format(run.vehicle.maxStops)} توقفات
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
-        <div className="space-y-4 rounded-2xl border border-white/[0.07] bg-slate-900/75 p-5">
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white shadow-sm p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-semibold text-white">تنبيهات التشغيل</h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <h2 className="font-semibold text-slate-950">تنبيهات التشغيل</h2>
+              <p className="mt-1 text-xs text-slate-600">
                 الشحنات المتأخرة أو التي تحتاج إلى إجراء بعد محاولة فاشلة.
               </p>
             </div>
-            <Link href="/distribution/deliveries" className="text-sm text-sky-300 hover:underline">كل الشحنات</Link>
+            <Link href="/distribution/deliveries" className="text-sm text-sky-700 hover:underline">كل الشحنات</Link>
           </div>
           {recentShipments.length === 0 ? (
-            <p className="rounded-xl border border-white/[0.06] bg-slate-950/50 p-5 text-center text-sm text-slate-400">
+            <p className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-center text-sm text-slate-600">
               لا توجد تنبيهات عاجلة حاليًا.
             </p>
           ) : (
-            <ul className="divide-y divide-white/[0.05] rounded-xl border border-white/[0.06]">
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
               {recentShipments.map((shipment) => (
                 <li key={shipment.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
-                    <Link href={`/distribution/deliveries/${shipment.id}`} className="font-mono text-xs text-sky-300 hover:underline" dir="ltr">{shipment.reference}</Link>
-                    <p className="mt-1 truncate text-sm text-slate-200">{shipment.customerName} · {shipment.region}</p>
-                    {shipment.failedReason && <p className="mt-1 line-clamp-2 text-xs text-rose-300">{shipment.failedReason}</p>}
-                    {shipment.expectedDeliveryAt < now && shipment.status !== "DELIVERY_FAILED" && <p className="mt-1 text-xs text-rose-300">تجاوز موعد التسليم {dateFormatter.format(shipment.expectedDeliveryAt)}</p>}
+                    <Link href={`/distribution/deliveries/${shipment.id}`} className="font-mono text-xs text-sky-700 hover:underline" dir="ltr">{shipment.reference}</Link>
+                    <p className="mt-1 truncate text-sm text-slate-800">{shipment.customerName} · {shipment.region}</p>
+                    {shipment.failedReason && <p className="mt-1 line-clamp-2 text-xs text-rose-700">{shipment.failedReason}</p>}
+                    {shipment.expectedDeliveryAt < now && shipment.status !== "DELIVERY_FAILED" && <p className="mt-1 text-xs text-rose-700">تجاوز موعد التسليم {dateFormatter.format(shipment.expectedDeliveryAt)}</p>}
                   </div>
-                  <Badge variant="outline" className={DELIVERY_SHIPMENT_STATUS_CLASSES[shipment.status]}>{DELIVERY_SHIPMENT_STATUS_LABELS[shipment.status]}</Badge>
+                  <Badge variant="outline" className={DELIVERY_SHIPMENT_STATUS_LIGHT_CLASSES[shipment.status]}>{DELIVERY_SHIPMENT_STATUS_LABELS[shipment.status]}</Badge>
                 </li>
               ))}
             </ul>
           )}
         </div>
-        <div className="space-y-4 rounded-2xl border border-white/[0.07] bg-slate-900/75 p-5">
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white shadow-sm p-5">
           <div>
-            <h2 className="font-semibold text-white">الأداء والمناطق</h2>
-            <p className="mt-1 text-xs text-slate-400">إحصاءات مبنية على سجلات التسليم الفعلية.</p>
+            <h2 className="font-semibold text-slate-950">الأداء والمناطق</h2>
+            <p className="mt-1 text-xs text-slate-600">إحصاءات مبنية على سجلات التسليم الفعلية.</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-white/[0.06] bg-slate-950/60 p-4">
-              <p className="text-xs text-slate-400">معدل إكمال الطلب</p>
-              <p className="mt-2 text-2xl font-semibold text-emerald-300">{numberFormatter.format(totalShipments === 0 ? 0 : deliveredCount / totalShipments * 100)}%</p>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs text-slate-600">معدل إكمال الطلب</p>
+              <p className="mt-2 text-2xl font-semibold text-emerald-700">{numberFormatter.format(totalShipments === 0 ? 0 : deliveredCount / totalShipments * 100)}%</p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-slate-950/60 p-4">
-              <p className="text-xs text-slate-400">متوسط مدة التوصيل</p>
-              <p className="mt-2 text-2xl font-semibold text-sky-300">{averageHours === null ? "—" : `${numberFormatter.format(averageHours)} س`}</p>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs text-slate-600">متوسط مدة التوصيل</p>
+              <p className="mt-2 text-2xl font-semibold text-sky-700">{averageHours === null ? "—" : `${numberFormatter.format(averageHours)} س`}</p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-slate-950/60 p-4">
-              <p className="text-xs text-slate-400">معدل تعذّر التسليم</p>
-              <p className="mt-2 text-2xl font-semibold text-rose-300">{numberFormatter.format(totalShipments === 0 ? 0 : counts.DELIVERY_FAILED / totalShipments * 100)}%</p>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs text-slate-600">معدل تعذّر التسليم</p>
+              <p className="mt-2 text-2xl font-semibold text-rose-700">{numberFormatter.format(totalShipments === 0 ? 0 : counts.DELIVERY_FAILED / totalShipments * 100)}%</p>
             </div>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-medium text-slate-400">عمليات التسليم · آخر 7 أيام</h3>
-            <div className="flex h-24 items-end gap-2 rounded-xl border border-white/[0.06] bg-slate-950/50 px-3 py-2">
+            <h3 className="mb-2 text-xs font-medium text-slate-600">عمليات التسليم · آخر 7 أيام</h3>
+            <div className="flex h-24 items-end gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
               {trend.map((item) => (
                 <div key={item.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                   <span className="text-[10px] text-slate-500">{item.count || ""}</span>
@@ -289,17 +371,17 @@ export default async function DistributionPage() {
             </div>
           </div>
           <div className="space-y-2">
-            <h3 className="text-xs font-medium text-slate-400">الشحنات حسب المنطقة</h3>
+            <h3 className="text-xs font-medium text-slate-600">الشحنات حسب المنطقة</h3>
             {regionGroups.length === 0 ? <p className="text-sm text-slate-500">لا توجد بيانات بعد.</p> : regionGroups.map((region) => (
-              <div key={region.region} className="flex justify-between gap-3 text-sm"><span className="truncate text-slate-300">{region.region}</span><span className="text-slate-400">{region._count._all}</span></div>
+              <div key={region.region} className="flex justify-between gap-3 text-sm"><span className="truncate text-slate-700">{region.region}</span><span className="text-slate-600">{region._count._all}</span></div>
             ))}
           </div>
-          <div className="space-y-2 border-t border-white/[0.06] pt-4">
-            <h3 className="text-xs font-medium text-slate-400">التسليم حسب السائق والمركبة</h3>
+          <div className="space-y-2 border-t border-slate-200 pt-4">
+            <h3 className="text-xs font-medium text-slate-600">التسليم حسب السائق والمركبة</h3>
             {fleetPerformance.length === 0 ? <p className="text-sm text-slate-500">تظهر المؤشرات بعد إتمام محاولات توصيل مسندة إلى مسارات.</p> : fleetPerformance.map((item) => (
               <div key={`${item.driverId}:${item.vehicleId}`} className="flex flex-wrap justify-between gap-2 text-sm">
-                <span className="text-slate-300">{item.driverName} · {item.vehicleLabel}</span>
-                <span className="text-slate-400">{item.deliveredStops} تم التسليم · {item.failedStops} تعذّر</span>
+                <span className="text-slate-700">{item.driverName} · {item.vehicleLabel}</span>
+                <span className="text-slate-600">{item.deliveredStops} تم التسليم · {item.failedStops} تعذّر</span>
               </div>
             ))}
           </div>
@@ -307,17 +389,17 @@ export default async function DistributionPage() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-white/[0.07] bg-slate-900/75 p-5">
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-5">
           <div className="flex items-center justify-between gap-3">
-            <div><h2 className="font-semibold text-white">الطلبات المكتملة دون شحنة</h2><p className="mt-1 text-xs text-slate-400">لا يمكن الشحن إلا بعد اكتمال طلب العميل.</p></div>
-            <span className="text-xl font-semibold text-sky-300">{eligibleOrderCount}</span>
+            <div><h2 className="font-semibold text-slate-950">الطلبات المكتملة دون شحنة</h2><p className="mt-1 text-xs text-slate-600">لا يمكن الشحن إلا بعد اكتمال طلب العميل.</p></div>
+            <span className="text-xl font-semibold text-sky-700">{eligibleOrderCount}</span>
           </div>
           {canManage && <Button className="mt-4" variant="outline" render={<Link href="/distribution/deliveries/new" />}>إنشاء شحنة</Button>}
         </div>
-        <div className="rounded-2xl border border-white/[0.07] bg-slate-900/75 p-5">
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-5">
           <div className="flex items-center justify-between gap-3">
-            <div><h2 className="font-semibold text-white">المسارات المخططة</h2><p className="mt-1 text-xs text-slate-400">إسناد السائقين والمركبات والتوقفات حسب المنطقة.</p></div>
-            <span className="text-xl font-semibold text-violet-300">{plannedRunCount}</span>
+            <div><h2 className="font-semibold text-slate-950">المسارات المخططة</h2><p className="mt-1 text-xs text-slate-600">إسناد السائقين والمركبات والتوقفات حسب المنطقة.</p></div>
+            <span className="text-xl font-semibold text-violet-700">{plannedRunCount}</span>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="outline" render={<Link href="/distribution/runs" />}>مسارات التوصيل</Button>
@@ -326,10 +408,10 @@ export default async function DistributionPage() {
         </div>
       </section>
 
-      <div className="flex flex-wrap gap-3 border-t border-white/[0.06] pt-4 text-sm">
-        <Link href="/distribution/deliveries" className="text-sky-300 hover:underline">سجل الشحنات</Link>
-        <Link href="/distribution/runs" className="text-sky-300 hover:underline">مسارات التوصيل</Link>
-        <Link href="/distribution/fleet" className="text-sky-300 hover:underline">السائقون والمركبات</Link>
+      <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-4 text-sm">
+        <Link href="/distribution/deliveries" className="text-sky-700 hover:underline">سجل الشحنات</Link>
+        <Link href="/distribution/runs" className="text-sky-700 hover:underline">مسارات التوصيل</Link>
+        <Link href="/distribution/fleet" className="text-sky-700 hover:underline">السائقون والمركبات</Link>
         <span className="text-xs text-slate-500">حُسب آخر تحديث: {dateTimeFormatter.format(now)}</span>
       </div>
     </main>

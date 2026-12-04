@@ -61,6 +61,18 @@ export const DELIVERY_SHIPMENT_STATUS_CLASSES: Record<
   DELIVERY_FAILED: "border-rose-400/20 bg-rose-400/[0.06] text-rose-200",
 };
 
+export const DELIVERY_SHIPMENT_STATUS_LIGHT_CLASSES: Record<
+  DeliveryShipmentStatus,
+  string
+> = {
+  PREPARING: "border-amber-200 bg-amber-50 text-amber-800",
+  READY_FOR_DISPATCH: "border-sky-200 bg-sky-50 text-sky-800",
+  DISPATCHED: "border-indigo-200 bg-indigo-50 text-indigo-800",
+  IN_TRANSIT: "border-blue-200 bg-blue-50 text-blue-800",
+  DELIVERED: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  DELIVERY_FAILED: "border-rose-200 bg-rose-50 text-rose-800",
+};
+
 export const DELIVERY_RUN_STATUS_LABELS: Record<DeliveryRunStatus, string> = {
   PLANNED: "مخطط",
   DISPATCHED: "تم الإرسال",

@@ -27,12 +27,12 @@ export default async function NewDeliveryRunPage({
 
   return (
     <main className="mx-auto w-full max-w-4xl space-y-5 p-4 sm:p-6 lg:p-8">
-      <Link href="/distribution/runs" className="inline-flex text-sm text-slate-400 hover:text-white">← مسارات التوصيل</Link>
-      <section className="space-y-5 rounded-2xl border border-white/[0.07] bg-slate-900/75 p-5 sm:p-7">
+      <Link href="/distribution/runs" className="inline-flex text-sm text-slate-600 hover:text-slate-950">← مسارات التوصيل</Link>
+      <section className="space-y-5 rounded-2xl border border-slate-200 bg-white shadow-sm p-5 sm:p-7">
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-sky-300">التوزيع</p>
-          <h1 className="text-xl font-semibold text-white">تخطيط مسار توصيل</h1>
-          <p className="mt-2 text-sm text-slate-400">المسار خطة تشغيلية ثابتة؛ لا يتضمن تتبعًا مباشرًا أو حسابًا آليًا للمسار.</p>
+          <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-sky-700">التوزيع</p>
+          <h1 className="text-xl font-semibold text-slate-950">تخطيط مسار توصيل</h1>
+          <p className="mt-2 text-sm text-slate-600">المسار خطة تشغيلية ثابتة؛ لا يتضمن تتبعًا مباشرًا أو حسابًا آليًا للمسار.</p>
         </div>
         <DeliveryRunCreateForm drivers={drivers} vehicles={vehicles} defaultRegion={defaultRegion} />
       </section>

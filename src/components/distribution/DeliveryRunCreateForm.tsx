@@ -59,7 +59,7 @@ export function DeliveryRunCreateForm({
   if (drivers.length === 0 || vehicles.length === 0) {
     return (
       <div className="space-y-4">
-        <p className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3 text-sm text-amber-100">
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           يلزم تسجيل سائق ومركبة نشطين قبل تخطيط المسار.
         </p>
         <Button type="button" variant="outline" onClick={() => router.push("/distribution/fleet")}>
@@ -93,7 +93,7 @@ export function DeliveryRunCreateForm({
             id="priority"
             name="priority"
             defaultValue="NORMAL"
-            className="h-10 w-full rounded-lg border border-white/[0.12] bg-slate-950 px-3 text-sm text-slate-100"
+            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900"
           >
             {DELIVERY_PRIORITIES.map((priority) => (
               <option key={priority} value={priority}>
@@ -104,14 +104,14 @@ export function DeliveryRunCreateForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor="driverId">السائق *</Label>
-          <select id="driverId" name="driverId" required defaultValue="" className="h-10 w-full rounded-lg border border-white/[0.12] bg-slate-950 px-3 text-sm text-slate-100">
+          <select id="driverId" name="driverId" required defaultValue="" className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900">
             <option value="" disabled>اختر سائقًا</option>
             {drivers.map((driver) => <option key={driver.id} value={driver.id}>{driver.name}</option>)}
           </select>
         </div>
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="vehicleId">المركبة *</Label>
-          <select id="vehicleId" name="vehicleId" required defaultValue="" className="h-10 w-full rounded-lg border border-white/[0.12] bg-slate-950 px-3 text-sm text-slate-100">
+          <select id="vehicleId" name="vehicleId" required defaultValue="" className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900">
             <option value="" disabled>اختر مركبة</option>
             {vehicles.map((vehicle) => (
               <option key={vehicle.id} value={vehicle.id}>
@@ -122,7 +122,7 @@ export function DeliveryRunCreateForm({
           <p className="text-xs text-slate-500">السعة هنا عدد التوقفات المخططة، وليست وزنًا أو حجمًا للشحنات.</p>
         </div>
       </div>
-      {error && <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[0.06] px-3 py-2 text-sm text-rose-200">{error}</p>}
+      {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending}>{pending ? "جارٍ الحفظ..." : "إنشاء مسار مخطط"}</Button>
         <Button type="button" variant="outline" onClick={() => router.push("/distribution/runs")}>إلغاء</Button>

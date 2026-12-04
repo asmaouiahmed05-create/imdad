@@ -44,12 +44,12 @@ export default async function NewDeliveryPage({
 
   return (
     <main className="mx-auto w-full max-w-4xl space-y-5 p-4 sm:p-6 lg:p-8">
-      <Link href="/distribution" className="inline-flex text-sm text-slate-400 hover:text-white">← لوحة التوزيع</Link>
-      <section className="space-y-5 rounded-2xl border border-white/[0.07] bg-slate-900/75 p-5 sm:p-7">
+      <Link href="/distribution" className="inline-flex text-sm text-slate-600 hover:text-slate-950">← لوحة التوزيع</Link>
+      <section className="space-y-5 rounded-2xl border border-slate-200 bg-white shadow-sm p-5 sm:p-7">
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-sky-300">التوزيع</p>
-          <h1 className="text-xl font-semibold text-white">إنشاء شحنة من طلب مكتمل</h1>
-          <p className="mt-2 text-sm text-slate-400">يُحفظ العميل والعنوان كنسخة تشغيلية مرتبطة بالطلب، ولا يُنشأ مخزون أو حركة صرف جديدة.</p>
+          <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-sky-700">التوزيع</p>
+          <h1 className="text-xl font-semibold text-slate-950">إنشاء شحنة من طلب مكتمل</h1>
+          <p className="mt-2 text-sm text-slate-600">يُحفظ العميل والعنوان كنسخة تشغيلية مرتبطة بالطلب، ولا يُنشأ مخزون أو حركة صرف جديدة.</p>
         </div>
         <ShipmentCreateForm
           orders={orders.map((order) => ({

@@ -66,7 +66,7 @@ export function ShipmentCreateForm({
   if (orders.length === 0) {
     return (
       <div className="space-y-4">
-        <p className="rounded-xl border border-sky-400/20 bg-sky-400/[0.06] px-4 py-3 text-sm leading-6 text-sky-100">
+        <p className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-900">
           لا توجد طلبات مكتملة دون شحنة. أكمل طلب عميل أولًا؛ لا تُنشأ الشحنات
           من الطلبات المؤكدة أو المسودات.
         </p>
@@ -83,7 +83,7 @@ export function ShipmentCreateForm({
 
   return (
     <form action={submit} className="space-y-6">
-      <p className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3 text-sm leading-6 text-emerald-100">
+      <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900">
         تُنشأ شحنة واحدة للطلب المكتمل. التوصيل لا يغيّر المخزون ولا يسجل حركة
         صرف أخرى؛ كل تغيير في الحالة يُحفظ في سجل تدقيق.
       </p>
@@ -102,7 +102,7 @@ export function ShipmentCreateForm({
               setAddress(nextOrder?.address ?? "");
               setRegion(nextOrder?.city ?? "");
             }}
-            className="h-10 w-full rounded-lg border border-white/[0.12] bg-slate-950 px-3 text-sm text-slate-100 outline-none focus-visible:border-sky-400/50 focus-visible:ring-2 focus-visible:ring-sky-400/20"
+            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus-visible:border-sky-500 focus-visible:ring-2 focus-visible:ring-sky-500/20"
           >
             <option value="" disabled>
               اختر طلبًا مكتملًا
@@ -115,10 +115,10 @@ export function ShipmentCreateForm({
           </select>
         </div>
         {selectedOrder && (
-          <div className="space-y-2 rounded-xl border border-white/[0.06] bg-slate-950/60 p-4 sm:col-span-2">
-            <p className="text-xs text-slate-400">الأصناف المشمولة بالكامل</p>
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
+            <p className="text-xs text-slate-600">الأصناف المشمولة بالكامل</p>
             {selectedOrder.lines.map((line) => (
-              <p key={line.productSku} className="text-sm text-slate-200">
+              <p key={line.productSku} className="text-sm text-slate-800">
                 {line.productName} · {line.orderedQuantity} {line.unit}
               </p>
             ))}
@@ -164,12 +164,12 @@ export function ShipmentCreateForm({
             name="notes"
             rows={3}
             maxLength={2000}
-            className="w-full rounded-lg border border-white/[0.12] bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus-visible:border-sky-400/50 focus-visible:ring-2 focus-visible:ring-sky-400/20"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-sky-500 focus-visible:ring-2 focus-visible:ring-sky-500/20"
           />
         </div>
       </div>
       {error && (
-        <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[0.06] px-3 py-2 text-sm text-rose-200">
+        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
           {error}
         </p>
       )}

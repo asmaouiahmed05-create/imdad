@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   applicationName: "PROgestic",
   title: "PROgestic | لوحة الإدارة التنفيذية",
   description: "منصة PROgestic لإدارة الأعمال ومتابعة عمليات سلسلة الإمداد.",
+  icons: {
+    icon: "/brand/progestic-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

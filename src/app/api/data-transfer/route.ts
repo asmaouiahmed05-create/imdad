@@ -331,6 +331,7 @@ async function loadRows(
 ): Promise<ExportRow[]> {
   const query = (params.get("q") ?? "").trim().slice(0, 100);
   const status = params.get("status");
+  const region = (params.get("region") ?? "").trim().slice(0, 100);
   const active = params.get("active");
   const createdAt = dateRange(params) ?? {};
   switch (dataset) {
@@ -568,6 +569,7 @@ async function loadRows(
         where: {
           createdAt,
           ...(status && isDeliveryRunStatus(status) ? { status } : {}),
+          ...(region ? { region: { equals: region, mode: "insensitive" } } : {}),
           ...(query ? { OR: [
             { runNumber: { contains: query, mode: "insensitive" } },
             { region: { contains: query, mode: "insensitive" } },
